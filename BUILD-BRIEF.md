@@ -74,6 +74,61 @@ Starter tasks, rewards and values are in `seed.json`. They are placeholders for 
 - Mastered: a task done 25 times in 30 days can be retired to a Mastered wall with a one-time payout. It stops paying after that. The card should get shorter over time, not longer.
 - Seasons: every 12 weeks the season record resets and a new one starts. Lifetime level and rank stay.
 
+## Build your fighter (first screen, done together, about 10 minutes)
+
+The fighter answers these on the phone with Dad next to him. Big buttons, one question per screen, mostly taps. Answers set the starting values. Nothing is graded.
+
+1. Fighter name: type it.
+2. Pick two colors: tap swatches.
+3. Swipe each task card into one of three piles: Would do anyway / Only for points / Ugh.
+   - Would do anyway: earns rank and stats, no purse.
+   - Only for points: small purse.
+   - Ugh: bigger purse.
+4. Pick your top 3 prizes from a list of pictures, plus one blank he can fill in.
+5. Two price checks with a slider from 1 to 10: "Making your bed is worth __ points." "Reading 20 minutes is worth __ points." Dad's values start halfway between his and the defaults.
+6. If you miss a day, what should happen? Nothing / Lose the streak / One free miss a week.
+7. What would make you quit? Tap all that apply: Too many tasks / Prizes too far away / Dad forgets to approve / Gets boring / Too many tests. These show on Dad's screen as things to watch.
+8. What goes on Dad's card? Pick 2: workout, no phone at dinner, read with me, cook dinner, his own pick.
+9. What do we call the app? Pick or type.
+
+Repeat questions 3, 4 and 7 every 12-week season. Give 10 XP for each real bug he reports, and one rule-change vote a month.
+
+## Reward rules (why the economy is shaped this way)
+
+1. Sort before paying. Tasks in the "would do anyway" pile earn rank, stats and coaching, never purse.
+2. Chess and boxing are things he already likes. They pay in rank, titles and gear. Purse only for milestones.
+3. Surprise bonuses beat promised ones for things he likes. Dad's bonus button is for after the fact.
+4. Big payouts go to getting better (a camp finished, a rating peak, a book exam passed), not to showing up.
+5. XP never comes off for bad behavior. The app is never used as a punishment.
+6. Cash shrinks each season: start at the cap, step it down, swap in activities.
+7. One no-points day a week. If he still does things that day, it is working.
+
+## Fight camp (boxing)
+
+Schedule: Saturday and Sunday with Dad, Friday on his own after school. That is the base of 3. Days 4 and 5 are his choice, on any two of Monday to Thursday, in one of two slots:
+- Morning: at the gym 7:00 to 7:15, then school.
+- After school: only on a day with no real after-school activity. Real means band, drama, chess club or similar, which Dad lists in settings. The app hides the after-school slot on those days.
+
+Every boxing check-in is location-verified at the gym. No sparring and no head contact; the app never offers a sparring task.
+
+Pay:
+- Days 1 to 3: rank and Body stat only, no purse (he already goes).
+- Day 4 in a week: Camp bonus, 40 XP and 20 purse.
+- Day 5 in a week: 60 XP and 30 purse more, plus a Full Week badge.
+- Camp: 4 weeks. Weeks 1 and 2 count as full at 4 days. Weeks 3 and 4 count as full at 5 days. This ramps him up slowly.
+- Finish camp with at least 3 full weeks: the big reward, picked by him from a list Dad sets (live fight tickets, new gloves, a private lesson with a coach).
+- Never more than 5 boxing days a week. The app will not log a 6th, and at least one full day off is required.
+- Morning slot: the app shows a bedtime reminder the night before. He needs 9 or more hours of sleep before a 7 am session.
+
+## Book tests
+
+Dad enters the assigned book, page count and edition. Only Dad's assigned books get tests. Books he picks himself go on a shelf with no test and no purse.
+
+- Checkpoint 1 at one-third and checkpoint 2 at two-thirds: 5 multiple-choice questions each, written for an 11-year-old, about what happened and who did what. Pass at 4 of 5. Retake the next day with new questions.
+- Final exam, open book, unlocked when he taps Finished: 10 questions. 6 multiple choice; 2 "find the page" questions where he types the page number that proves the answer; 2 short answers of 2 or 3 sentences that Dad grades with a simple 0, 1 or 2. Pass at 80 percent. Retake after 48 hours with new questions.
+- Payout scales with page count: 1 XP and 0.5 purse per page on passing the final, plus a book badge. Checkpoints pay 20 XP each.
+- Questions are written by Claude from the book's known content and stored in the database. Dad spot-checks them. The book's own text never goes in the app.
+
 ## Dad's view
 
 Approve or decline claims, mark rewards given, give a bonus, edit tasks, rewards, places, cap and title fight, see the week at a glance (XP by day, check-ins made and missed, chess rating trend).
@@ -89,7 +144,8 @@ Boxing fight poster: yellow stock, black and red ink, cream panels with hard sha
 3. Database, pairing, security rules. Two phones in sync.
 4. Places and verified check-ins. Use it for a week before adding more.
 5. Chess board and engine, then rating and XP, then the coach.
-6. Fight night, Dad's card, corner messages.
-7. Dad's weekly view, gear, Mastered wall, seasons.
+6. Build your fighter setup, fight camp, book tests.
+7. Fight night, Dad's card, corner messages.
+8. Dad's weekly view, gear, Mastered wall, seasons.
 
 Test each step on a real iPhone before moving on.

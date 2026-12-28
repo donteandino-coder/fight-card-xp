@@ -48,7 +48,7 @@ const APP = (() => {
   }
   const meters = (a, b) => { const r = Math.PI / 180, x = Math.sin((b.lat - a.lat) * r / 2), y = Math.sin((b.lng - a.lng) * r / 2); return 12742000 * Math.asin(Math.sqrt(x * x + Math.cos(a.lat * r) * Math.cos(b.lat * r) * y * y)); };
   const far = (m) => (m < 300 ? Math.round(m * 3.281 / 10) * 10 + ' feet' : (m / 1609.34).toFixed(1) + ' miles');
-  const locWhy = (e) => (e && e.code === 1 ? 'The phone is not letting this page see where you are. Settings, Privacy and Security, Location Services, Safari Websites, While Using the App. Then try again.' : e && e.code === 0 ? 'This phone will not share a location here.' : 'No signal yet. Step outside or by a window and try again.');
+  const locWhy = (e) => (e && e.code === 1 && window.NATIVE ? (e.precise ? 'Precise Location is off for this app. In Settings, find Fight Card, tap Location and turn on Precise Location. Then try again.' : 'The phone is not letting the app see where you are. In Settings, find Fight Card, tap Location and pick While Using the App. Then try again.') : e && e.code === 1 ? 'The phone is not letting this page see where you are. Settings, Privacy and Security, Location Services, Safari Websites, While Using the App. Then try again.' : e && e.code === 0 ? 'This phone will not share a location here.' : 'No signal yet. Step outside or by a window and try again.');
 
   /* ---------- tasks ---------- */
   const did = (id) => { const c = (S.sum.todayCount || {})[id] || { approved: 0, pending: 0 }; return c.approved + c.pending; };

@@ -173,5 +173,5 @@ const BookRoom = (() => {
     sheet('Show Dad the page', [el('p', { class: 'quote', text: x.q }), p.box, a.box, err], el('div', { class: 'row-btns' }, btn('Send it to Dad', () => { const v = Math.round(+p.in.value), t = a.in.value.trim(); if (!(v > 0) || t.length < 8) { err.textContent = 'Put the page and what it says.'; return; } api.award({ kind: 'dispute', sub: b.id, key: x.key, name: 'He says a test question is wrong', note: x.q + ' The app says: ' + x.right + '. He says: ' + said + '. Page ' + v + ': "' + t + '"', stat: 'mind', xp: 10, purse: 0, status: 'pending' }); close(); toast('Sent to Dad'); }, 'red'), btn('Cancel', close, 'ghost')));
   }
 
-  return { mount(r, a) { root = r; api = a; T = null; view = live() ? 'round' : 'home'; draw(); }, refresh() { if (['exam', 'back', 'round'].includes(view)) return; draw(); }, list, prog, test, current, isDone, chapters, talkAt, live, open: () => show('home'), get view() { return view; } };
+  return { get deep() { return ['exam', 'back', 'round'].includes(view); }, mount(r, a) { root = r; api = a; T = null; view = live() ? 'round' : 'home'; draw(); }, refresh() { if (['exam', 'back', 'round'].includes(view)) return; draw(); }, list, prog, test, current, isDone, chapters, talkAt, live, open: () => show('home'), get view() { return view; } };
 })();

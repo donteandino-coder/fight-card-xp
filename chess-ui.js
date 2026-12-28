@@ -96,7 +96,7 @@ const ChessGym = (() => {
   const dayNo = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / DAYMS);
 
   /* ---------- screens ---------- */
-  function draw() { if (!root) return; epoch++; const f = { home, first, play, over, tape, puzzle, drill }[S.rating ? view : 'first']; root.replaceChildren(...[f()].flat(Infinity).filter(Boolean)); }
+  function draw() { if (!root) return; epoch++; const f = { home, first, play, over, tape, puzzle, drill, safe }[S.rating ? view : 'first']; root.replaceChildren(...[f()].flat(Infinity).filter(Boolean)); }
   const show = (v) => { view = v; draw(); scrollTo(0, 0); };
 
   function first() {
@@ -111,6 +111,7 @@ const ChessGym = (() => {
       el('div', { class: 'panel stack' }, live ? [el('p', { class: 'big', text: 'You have a fight going.' }), btn('Back to the board', () => { resume(); }, 'red')] : [el('p', { class: 'big', text: 'Even match' }), el('p', { class: 'note', text: 'A partner right at your level. Win and he gets tougher.' }), btn('Ring the bell', () => start(null, Math.max(200, Math.min(1900, S.rating))), 'red')]),
       el('div', { class: 'panel stack' }, el('p', { class: 'big', text: 'Play Dad' }), el('p', { class: 'note', text: (S.duo && S.duo.n ? 'You ' + S.duo.me + ', Dad ' + S.duo.dad + (S.duo.draw ? ', draws ' + S.duo.draw : '') + '. ' : '') + 'One phone, take turns. It counts as your chess for the day.' }), btn('Play Dad', () => startDad(), '')),
       el('div', { class: 'panel stack' }, el('p', { class: 'big', text: 'Puzzle of the day' }), d.done ? el('p', { class: 'note', text: d.done === 'yes' ? 'Solved. A new one tomorrow.' : 'That one comes back another day. A new one tomorrow.' }) : [el('p', { class: 'note', text: d.own ? 'This one is from your own game. Find the move you missed.' : 'One right move. Pays 5 XP.' }), btn('Try it', () => show('puzzle'))]),
+      safeCard(),
       el('div', null, el('div', { class: 'grp', text: 'Sparring ladder' }), el('div', { class: 'panel' }, all().map((p) => el('div', { class: 'partner' }, el('span', { class: 'cost', text: p.r }), el('div', null, el('div', { class: 'nm', text: p.name + (p.mine ? ' (yours)' : '') }), el('div', { class: 'note', text: p.note }), p.power ? el('div', { class: 'pts', text: 'Power: ' + (POWERS.find((x) => x.id === p.power) || {}).name }) : null, p.mine ? el('button', { type: 'button', class: 'link', text: p.power ? 'Change the power' : 'Give him a power', 'aria-label': 'Power for ' + p.name, onclick: () => power(p) }) : null), S.beat[p.id] ? el('button', { type: 'button', class: 'btn small ok', onclick: () => start(p.id), 'aria-label': 'Beaten. Spar with ' + p.name + ' again', text: 'Beaten' }) : btn('Spar', () => start(p.id), 'small', { 'aria-label': 'Spar with ' + p.name })))), el('p', { class: 'note', style: 'margin-top:8px', text: 'These numbers are for this gym. They are not an official chess rating.' })),
       rec.length ? el('div', null, el('div', { class: 'grp', text: 'Last fights' }), el('div', { class: 'panel' }, rec.map((r) => el('div', { class: 'rec' }, el('time', { text: api.day(r.at) }), el('span', null, (r.res === 1 ? 'Beat ' : r.res ? 'Draw with ' : 'Lost to ') + r.name, el('span', { class: 'st', text: r.d ? '  ' + (r.d > 0 ? '+' : '') + r.d : '' })), el('button', { type: 'button', class: 'link', text: 'Watch the tape', onclick: () => { G = { rec: r }; show('tape'); } }))))) : null];
   }
@@ -248,5 +249,25 @@ const ChessGym = (() => {
       }, after)];
   }
 
-  return { POWERS, mount(r, a) { root = r; api = a; S = Object.assign(fresh(), a.load() || {}); view = 'home'; draw(); }, refresh: draw, get state() { return S; }, PARTNERS };
+  /* ---------- is it safe? ---------- */
+  // Five quick looks a day, taken from his own fights first. This is the habit that wins games at his level.
+  function safeDay() { const n = dayNo(), st = S.safe || (S.safe = {}); if (st.n !== n) { st.L = SAFE.day(n, S, S.rating); st.n = n; st.at = 0; st.right = 0; st.done = false; save(); } return st; }
+  function safeCard() {
+    const st = safeDay(); if (!st.L.length) return null; return el('div', { class: 'panel stack' }, el('p', { class: 'big', text: 'Is it safe?' }), st.done ? el('p', { class: 'note', text: st.right + ' of ' + st.L.length + ' today. Five new ones tomorrow.' + (st.run > 1 ? ' ' + st.run + ' days in a row.' : '') }) : [el('p', { class: 'note', text: 'Five quick looks. Can they take your piece? Some are from your own fights. Pays 5 XP.' }), btn(st.at ? 'Keep going, ' + (st.at + 1) + ' of ' + st.L.length : 'Look', () => show('safe'))]);
+  }
+  function safe() {
+    const st = safeDay(), top = el('div', { class: 'bar' }, el('button', { type: 'button', class: 'link', text: 'Chess gym', onclick: () => show('home') }), el('span', { class: 'kicker', text: Math.min(st.L.length, st.at + 1) + ' of ' + st.L.length }));
+    if (st.at >= st.L.length) { const all = st.right === st.L.length; return [top, head('Is it safe?', st.right + ' of ' + st.L.length), el('div', { class: 'panel stack' + (all ? ' nice' : '') }, el('p', { class: 'big' + (all ? ' win' : ''), text: all ? 'Five for five.' : st.right >= 3 ? 'Good eyes.' : 'That is how you get better at it.' }), el('p', { text: 'Ask it before every move today: is it safe?' }), st.at > st.right ? el('p', { class: 'note', text: 'The ones you missed come back tomorrow.' }) : null, btn('Chess gym', () => show('home'), 'red'))]; }
+    const x = st.L[st.at], j = SAFE.judge(x.f, x.s); if (!j) { st.at++; save(); return safe(); } const g = new C.Game(x.f), me = g.side ^ 1, sq = C.sqFrom(x.s), b = Board({ flip: me === 1, mine: null }), pc = C.NAMES[g.bd[sq] & 7], q = el('p', { class: 'big', text: 'Their turn. Is your ' + pc + ' on ' + x.s + ' safe?' }), out = el('div', { class: 'stack', role: 'status' }), row = el('div', { class: 'row-btns' });
+    const answer = (say_) => async () => {
+      row.replaceChildren(); const ok = say_ === j.safe, e = epoch, k = SAFE.key(x); st.at++; if (ok) st.right++; st.used = (st.used || []).filter((y) => y !== k).concat(k).slice(-150); st.miss = (st.miss || []).filter((y) => SAFE.key(y) !== k); if (!ok) st.miss = st.miss.concat(Object.assign({}, x, { due: st.n + 1 })).slice(-12);
+      if (st.at >= st.L.length) { st.done = true; st.run = st.last === st.n - 1 ? (st.run || 0) + 1 : 1; st.last = st.n; if (!api.count('safe')) { api.award({ kind: 'chess', sub: 'safe', name: 'Is it safe? ' + st.right + ' of ' + st.L.length, stat: 'mind', xp: 5, purse: 0 }); toast('+5 XP'); } } save();
+      api.bell(ok ? 1 : 0); b.mark({ hint: null, [j.safe ? 'good' : 'bad']: [sq] }); out.replaceChildren(el('p', { class: 'big' + (ok ? ' win' : ''), text: ok ? 'Right. ' + (j.safe ? 'It is safe.' : 'Not safe.') : j.safe ? 'It was safe.' : 'Not safe.' }), el('p', { text: j.text }), x.name ? el('p', { class: 'note', text: 'That was you, move ' + x.no + ' against ' + x.name + '.' }) : '', btn(st.at >= st.L.length ? 'See how you did' : 'Next', () => show('safe'), 'red'));
+      for (const u of j.line.slice(0, 2)) { await new Promise((k_) => setTimeout(k_, 850)); if (e !== epoch) return; const m = g.play(u); if (!m) return; b.show(g, { last: [C.from(m), C.to(m)] }, m); }
+    };
+    row.replaceChildren(btn('Safe', answer(true)), btn('Not safe', answer(false))); setTimeout(() => b.show(g, { hint: [sq] }), 0); return [top, head('Is it safe?', 'Look at every piece they have'), b.box, q, row, out];
+  }
+
+  const LONG = new Set(['play', 'puzzle', 'drill', 'safe', 'tape']);
+  return { POWERS, get deep() { return LONG.has(view); }, reload() { const v = api.load(); if (!v) return; const live = G && G.l && S.live === G.l; S = Object.assign(fresh(), v); if (live && view === 'play') { S.live = G.l; return; } if (!LONG.has(view)) draw(); }, mount(r, a) { root = r; api = a; S = Object.assign(fresh(), a.load() || {}); view = 'home'; draw(); }, refresh: draw, get state() { return S; }, PARTNERS };
 })();

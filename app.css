@@ -298,3 +298,19 @@ input,select,textarea{font-size:16px}
 
 .charge{animation:crackle 1.4s steps(2) infinite}@keyframes crackle{0%,60%{opacity:1}70%{opacity:.25}80%{opacity:1}90%{opacity:.4}}
 @media(prefers-reduced-motion:reduce){.charge{animation:none}}
+
+/* ---- lights out and Dad's phone ---- */
+#lights{position:fixed;inset:0;z-index:45;background:#12131F;color:#FFF6DC;display:flex;align-items:center;justify-content:center;padding:24px 20px calc(24px + env(safe-area-inset-bottom));overflow:auto}
+#lights[hidden]{display:none}
+#lights .in{max-width:420px;width:100%;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
+#lights .moon svg{width:220px;height:auto;display:block}
+#lights h2{font-family:var(--display);font-weight:400;font-size:clamp(38px,12vw,58px);line-height:.95;margin:0;text-transform:uppercase;color:var(--stock)}
+#lights p{margin:0;max-width:32ch}
+#lights .kicker{color:#FFF6DC}
+#lights .note{color:#CFC9B4}
+#lights .btn{width:100%}
+#lights .link{color:var(--stock);min-height:44px;padding:0 20px}
+body.dark{overflow:hidden}
+body.dadphone #tabs div{grid-template-columns:repeat(3,1fr)}
+[hidden]{display:none!important}
+#lights .btn:not(.red){background:transparent;border-color:var(--stock)}

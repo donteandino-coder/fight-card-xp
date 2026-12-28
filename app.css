@@ -311,6 +311,6 @@ input,select,textarea{font-size:16px}
 #lights .btn{width:100%}
 #lights .link{color:var(--stock);min-height:44px;padding:0 20px}
 body.dark{overflow:hidden}
-body.dadphone #tabs div{grid-template-columns:repeat(3,1fr)}
+body.dadphone #tabs div{grid-template-columns:repeat(4,1fr)}
 [hidden]{display:none!important}
 #lights .btn:not(.red){background:transparent;border-color:var(--stock)}

@@ -96,7 +96,7 @@ const ChessGym = (() => {
   const dayNo = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / DAYMS);
 
   /* ---------- screens ---------- */
-  function draw() { if (!root) return; epoch++; const f = { home, first, play, over, tape, puzzle, drill, safe }[S.rating ? view : 'first']; root.replaceChildren(...[f()].flat(Infinity).filter(Boolean)); }
+  function draw() { if (!root) return; epoch++; const f = api.dad() ? duel : { home, first, play, over, tape, puzzle, drill, safe, duel }[S.rating ? view : 'first']; root.replaceChildren(...[f()].flat(Infinity).filter(Boolean)); }
   const show = (v) => { view = v; draw(); scrollTo(0, 0); };
 
   function first() {
@@ -109,7 +109,7 @@ const ChessGym = (() => {
     return [head('Chess gym', 'Spar, study, get sharper'),
       el('div', { class: 'tiles' }, tile(S.rating, 'Gym rating'), tile(S.peak, 'Your best'), tile(S.wins + '/' + S.games, 'Won')),
       el('div', { class: 'panel stack' }, live ? [el('p', { class: 'big', text: 'You have a fight going.' }), btn('Back to the board', () => { resume(); }, 'red')] : [el('p', { class: 'big', text: 'Even match' }), el('p', { class: 'note', text: 'A partner right at your level. Win and he gets tougher.' }), btn('Ring the bell', () => start(null, Math.max(200, Math.min(1900, S.rating))), 'red')]),
-      el('div', { class: 'panel stack' }, el('p', { class: 'big', text: 'Play Dad' }), el('p', { class: 'note', text: (S.duo && S.duo.n ? 'You ' + S.duo.me + ', Dad ' + S.duo.dad + (S.duo.draw ? ', draws ' + S.duo.draw : '') + '. ' : '') + 'One phone, take turns. It counts as your chess for the day.' }), btn('Play Dad', () => startDad(), '')),
+      el('div', { class: 'panel stack' }, el('p', { class: 'big', text: 'Play Dad' }), el('p', { class: 'note', text: (S.duo && S.duo.n ? 'You ' + S.duo.me + ', Dad ' + S.duo.dad + (S.duo.draw ? ', draws ' + S.duo.draw : '') + '. ' : '') + 'It counts as your chess for the day.' }), duelLine(), el('div', { class: 'row-btns' }, api.linked() ? btn(duelOn() ? (duelMine() ? 'Your move' : 'See the board') : 'Challenge Dad, phone to phone', () => { if (!duelOn()) duelNew(); show('duel'); }, duelOn() && duelMine() ? 'red' : '') : null, btn(api.linked() ? 'On this phone' : 'Play Dad', () => startDad(), api.linked() ? 'ghost' : ''))),
       el('div', { class: 'panel stack' }, el('p', { class: 'big', text: 'Puzzle of the day' }), d.done ? el('p', { class: 'note', text: d.done === 'yes' ? 'Solved. A new one tomorrow.' : 'That one comes back another day. A new one tomorrow.' }) : [el('p', { class: 'note', text: d.own ? 'This one is from your own game. Find the move you missed.' : 'One right move. Pays 5 XP.' }), btn('Try it', () => show('puzzle'))]),
       safeCard(),
       el('div', null, el('div', { class: 'grp', text: 'Sparring ladder' }), el('div', { class: 'panel' }, all().map((p) => el('div', { class: 'partner' }, el('span', { class: 'cost', text: p.r }), el('div', null, el('div', { class: 'nm', text: p.name + (p.mine ? ' (yours)' : '') }), el('div', { class: 'note', text: p.note }), p.power ? el('div', { class: 'pts', text: 'Power: ' + (POWERS.find((x) => x.id === p.power) || {}).name }) : null, p.mine ? el('button', { type: 'button', class: 'link', text: p.power ? 'Change the power' : 'Give him a power', 'aria-label': 'Power for ' + p.name, onclick: () => power(p) }) : null), S.beat[p.id] ? el('button', { type: 'button', class: 'btn small ok', onclick: () => start(p.id), 'aria-label': 'Beaten. Spar with ' + p.name + ' again', text: 'Beaten' }) : btn('Spar', () => start(p.id), 'small', { 'aria-label': 'Spar with ' + p.name })))), el('p', { class: 'note', style: 'margin-top:8px', text: 'These numbers are for this gym. They are not an official chess rating.' })),
@@ -249,6 +249,27 @@ const ChessGym = (() => {
       }, after)];
   }
 
+  /* ---------- a game with Dad, phone to phone ---------- */
+  // Each one moves when he can. The board waits, even for days. Only the fighter's phone keeps score and pays.
+  const D_ = () => api.duel() || {}, duelOn = () => !!D_().id && !D_().why, meSide = () => (api.dad() ? D_().side ^ 1 : D_().side), them = () => (api.dad() ? api.name() : 'Dad');
+  const duelGame = () => { const g = new C.Game(); for (const u of (D_().moves || '').split(' ')) if (u && !g.play(u)) break; return g; }, duelMine = () => duelOn() && duelGame().side === meSide();
+  const duelNew = () => { const last = D_(); api.setDuel({ id: 'd' + Date.now().toString(36), moves: '', side: last.id ? last.side ^ 1 : 0, at: Date.now(), why: '', win: '', paid: false }); };
+  const duelLine = () => (api.linked() && duelOn() ? el('p', { class: 'note', text: duelMine() ? them() + ' is waiting on you.' : 'Waiting on ' + them() + '. The board stays right where it is.' }) : null);
+  function duel() {
+    const top = api.dad() ? null : el('div', { class: 'bar' }, el('button', { type: 'button', class: 'link', text: 'Chess gym', onclick: () => show('home') })), d = D_(), started = !!d.id, over_ = !!d.why;
+    if (!started) return [top, head(api.dad() ? 'Play him' : 'Play Dad', 'Phone to phone'), el('div', { class: 'panel stack' }, el('p', { class: 'big', text: 'No game going.' }), el('p', { text: 'Each of you moves when you can. The board waits.' }), btn('Start a game', () => { duelNew(); draw(); }, 'red'))];
+    const g = duelGame(), me = meSide(), mine_ = !over_ && g.side === me, ms = g.moves, last = ms[ms.length - 1], b = Board({ flip: me === 1, mine: mine_ ? me : null, onmove: (m, quick) => { if (duelGame().moves.length !== ms.length) { draw(); return; } const x = g.play(C.uci(m)); if (!x) return; b.mine = null; b.show(g, { last: [C.from(x), C.to(x)] }, x, quick); const r = g.result(); api.setDuel(Object.assign({ moves: g.moves.map(C.uci).join(' '), at: Date.now() }, r ? { why: r.why, win: r.winner === null ? 'draw' : r.winner ? 'b' : 'w' } : {})); api.bell(r ? 3 : 1); setTimeout(() => { if (view === 'duel' || api.dad()) draw(); }, 260); } });
+    const won = over_ && (d.win === 'draw' ? null : (d.win === 'b' ? 1 : 0) === me), n = [0, 0]; for (let s = 0; s < 120; s++) { if (s & 0x88) { s += 7; continue; } const p = g.bd[s]; if (p && (p & 7) !== 6) n[p >> 3] += [0, 1, 3, 3, 5, 9][p & 7]; } const up = n[me] - n[me ^ 1];
+    setTimeout(() => b.show(g, last ? { last: [C.from(last), C.to(last)] } : {}, last, !mine_ && !over_), 0);
+    return [top, head(over_ ? (won === null ? 'Draw' : won ? 'You won' : them() + ' got this one') : mine_ ? 'Your move' : 'Waiting on ' + them(), over_ ? 'By ' + d.why : 'Move ' + g.full), b.box, el('p', { class: 'status', role: 'status', text: over_ ? 'Good game.' : (g.inCheck() ? 'Check! ' : '') + (mine_ ? 'You are ' + (me ? 'Black' : 'White') + '.' : 'Nothing to do until ' + them() + ' moves.') + (up ? ' You are ' + (up > 0 ? 'up ' : 'down ') + Math.abs(up) + '.' : '') }).cloneNode(true),
+      el('div', { class: 'row-btns' }, over_ ? btn('Rematch', () => { duelNew(); draw(); }, 'red') : btn('Give up', () => UI.ask('Throw in the towel?', 'This one goes to ' + them() + '.', 'Give up', () => { api.setDuel({ why: 'giving up', win: me ? 'w' : 'b', at: Date.now() }); draw(); }), 'ghost'))];
+  }
+  function duelPay() { // on the fighter's phone, once
+    const x = D_(); if (!x.why || x.paid || !x.id || !S.rating) return; api.setDuel({ paid: true }); const res = x.win === 'draw' ? 0.5 : (x.win === 'b' ? 1 : 0) === x.side ? 1 : 0, M = (x.moves || '').split(' ').filter(Boolean), d = S.duo || (S.duo = { me: 0, dad: 0, draw: 0, n: 0 }), full = M.length >= 20 || /mate/i.test(x.why); d.n++; d[res === 1 ? 'me' : res ? 'draw' : 'dad']++;
+    if (full) { if (!api.count('chessday')) api.award({ kind: 'task', taskId: 't-chess', sub: 'chessday', name: res === 1 ? 'Chess: beat Dad' : res ? 'Chess: draw with Dad' : 'Chess: went the distance with Dad', stat: 'mind' }); if (!api.count('duo')) api.award({ kind: 'bonus', sub: 'duo', name: 'Played Dad', stat: 'mind', xp: 10, purse: 0 }); api.dadPlayed(); toast(res === 1 ? 'You beat Dad' : 'Good game with Dad'); }
+    S.log.push({ at: Date.now(), id: 'dad', name: 'Dad', r: S.rating, res, why: x.why, d: 0, side: x.side, start: C.START, moves: M.join(' ') }); if (S.log.length > 60) S.log.shift(); save(); if (view === 'home') draw();
+  }
+
   /* ---------- is it safe? ---------- */
   // Five quick looks a day, taken from his own fights first. This is the habit that wins games at his level.
   function safeDay() { const n = dayNo(), st = S.safe || (S.safe = {}); if (st.n !== n) { st.L = SAFE.day(n, S, S.rating); st.n = n; st.at = 0; st.right = 0; st.done = false; save(); } return st; }
@@ -269,5 +290,5 @@ const ChessGym = (() => {
   }
 
   const LONG = new Set(['play', 'puzzle', 'drill', 'safe', 'tape']);
-  return { POWERS, get deep() { return LONG.has(view); }, reload() { const v = api.load(); if (!v) return; const live = G && G.l && S.live === G.l; S = Object.assign(fresh(), v); if (live && view === 'play') { S.live = G.l; return; } if (!LONG.has(view)) draw(); }, mount(r, a) { root = r; api = a; S = Object.assign(fresh(), a.load() || {}); view = 'home'; draw(); }, refresh: draw, get state() { return S; }, PARTNERS };
+  return { POWERS, duelPay, get duelTurn() { return !!api && duelMine(); }, openDuel() { view = 'duel'; }, duelMoved() { if (view === 'duel' || (api.dad() && root)) draw(); else if (view === 'home') draw(); }, get deep() { return LONG.has(view); }, reload() { const v = api.load(); if (!v) return; const live = G && G.l && S.live === G.l; S = Object.assign(fresh(), v); if (live && view === 'play') { S.live = G.l; return; } if (!LONG.has(view)) draw(); }, mount(r, a) { root = r; api = a; S = Object.assign(fresh(), a.load() || {}); view = 'home'; draw(); }, refresh: draw, get state() { return S; }, PARTNERS };
 })();

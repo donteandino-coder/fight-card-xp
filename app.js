@@ -5,7 +5,7 @@ const APP = (() => {
   const { $, el, btn, toast, rid, head, sheet, close, ask } = UI, R = RULES;
   const GLOVES = ['#BF2018', '#1B4B9C', '#1C6E37', '#6B2D8C', '#E06A00', '#FFFFFF'], KIND = { cash: 'Cash', activity: 'With Dad', screen: 'Game or screen time' };
   const TABS = [['card', 'Card'], ['chess', 'Chess'], ['books', 'Books'], ['money', 'Money'], ['dad', 'Dad']], WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-  const S = { db: null, config: {}, tasks: [], rewards: [], places: {}, shelf: {}, books: {}, days: new Map(), boss: null, camp: {}, chess: null, money: {}, got: new Set(), sum: null, open: false, tab: 'card', level: null, rank: null, face: '' };
+  const S = { db: null, config: {}, tasks: [], rewards: [], places: {}, shelf: {}, books: {}, days: new Map(), boss: null, camp: {}, chess: null, money: {}, fighter: {}, ideas: {}, got: new Set(), sum: null, open: false, tab: 'card', level: null, rank: null };
 
   /* ---------- small helpers ---------- */
   const int = (v, a, b) => { let n = Math.round(Number(v)); if (!Number.isFinite(n)) n = 0; return Math.min(b, Math.max(a, n)); };
@@ -90,16 +90,10 @@ const APP = (() => {
   }
 
   /* ---------- the card ---------- */
-  function avatar(glove, rank) {
-    const g = /^#[0-9a-f]{6}$/i.test(glove || '') ? glove : GLOVES[0], pt = (r, t, cx, cy) => (cx + Math.cos(t) * r).toFixed(1) + ',' + (cy + Math.sin(t) * r).toFixed(1); let rays = '', stars = '';
-    for (let i = 0; i < 16; i++) { const a = i / 8 * Math.PI; rays += `<polygon points="60,60 ${pt(70, a, 60, 60)} ${pt(70, a + Math.PI / 16, 60, 60)}" fill="#BF2018"/>`; }
-    const n = Math.min(5, rank + 1); for (let i = 0; i < n; i++) { let p = ''; for (let k = 0; k < 10; k++) p += pt(k % 2 ? 3 : 7, -Math.PI / 2 + k * Math.PI / 5, 60 + (i - (n - 1) / 2) * 15, 15) + ' '; stars += `<polygon points="${p.trim()}" fill="#F3C32F" stroke="#17130C" stroke-width="1.5"/>`; }
-    return `<svg viewBox="0 0 120 120" role="img" aria-label="Fighter"><defs><clipPath id="ring"><circle cx="60" cy="60" r="56"/></clipPath></defs><circle cx="60" cy="60" r="58" fill="#FFF6DC" stroke="#17130C" stroke-width="3"/><g clip-path="url(#ring)">${rays}<circle cx="60" cy="45" r="17" fill="#17130C"/>${rank > 0 ? '<rect x="43" y="36" width="34" height="6" fill="#F3C32F"/>' : ''}<path d="M20 124C20 90 40 71 60 71s40 19 40 53z" fill="#17130C"/>${rank > 2 ? '<g fill="#F3C32F" stroke="#17130C" stroke-width="2"><rect x="26" y="99" width="68" height="12"/><circle cx="60" cy="105" r="10"/></g>' : ''}<g stroke="#17130C" stroke-width="3"><rect x="16" y="60" width="31" height="35" rx="14" fill="${g}"/><rect x="22" y="90" width="19" height="9" fill="#FFF6DC"/><rect x="73" y="54" width="31" height="35" rx="14" fill="${g}"/><rect x="79" y="84" width="19" height="9" fill="#FFF6DC"/></g></g>${stars}</svg>`;
-  }
   function hero(s) {
     $('today-label').textContent = new Date().toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }); $('ring-name').textContent = S.config.name || 'New fighter'; $('rank-line').textContent = 'Level ' + s.level + '  \u00b7  ' + s.rank.name;
     const pct = Math.round(s.into / s.need * 100); $('xp-fill').style.width = pct + '%'; $('xp-track').setAttribute('aria-valuenow', pct); $('xp-left').textContent = s.into + ' / ' + s.need + ' XP'; $('xp-right').textContent = s.rank.next ? s.rank.next.name + ' at level ' + s.rank.next.min : 'Top rank';
-    $('t-purse').textContent = s.purse; $('t-streak').textContent = s.streak; $('t-today').textContent = s.xpToday; const f = S.config.glove + '|' + s.rank.index; if (f !== S.face) { S.face = f; $('avatar').innerHTML = avatar(S.config.glove, s.rank.index); }
+    $('t-purse').textContent = s.purse; $('t-streak').textContent = s.streak; $('t-today').textContent = s.xpToday; FighterRoom.scene(s);
   }
   // One clear next step, so he never has to hunt for what to do.
   function next() {
@@ -170,15 +164,16 @@ const APP = (() => {
   }
 
   /* ---------- tabs and drawing ---------- */
-  function go(t) { if (t !== 'dad' && S.config.pin) S.open = false; S.tab = t; for (const [k] of TABS) $(k).hidden = k !== t; $('hero').hidden = t !== 'card'; for (const b of document.querySelectorAll('#tabs button')) { if (b.dataset.t === t) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); } draw(); if (t === 'chess') ChessGym.refresh(); if (t === 'books') BookRoom.refresh(); scrollTo(0, 0); }
+  function go(t) { if (t !== 'dad' && S.config.pin) S.open = false; S.tab = t; for (const k of ['me', ...TABS.map((x) => x[0])]) $(k).hidden = k !== t; $('hero').hidden = t !== 'card'; for (const b of document.querySelectorAll('#tabs button')) { if (b.dataset.t === (t === 'me' ? 'card' : t)) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); } if (t === 'me') FighterRoom.draw(S.sum); draw(); if (t === 'chess') ChessGym.refresh(); if (t === 'books') BookRoom.refresh(); scrollTo(0, 0); }
   let frame = 0; const soon = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; draw(); }); };
-  const NEED = ['config', 'tasks', 'rewards', 'places', 'shelf', 'books', 'days', 'boss', 'camp', 'chess', 'money'];
+  const NEED = ['config', 'tasks', 'rewards', 'places', 'shelf', 'books', 'days', 'boss', 'camp', 'chess', 'money', 'fighter', 'ideas'];
   function draw() {
-    if (!NEED.every((k) => S.got.has(k))) return; const s = S.sum = R.summarize([...S.days.values()], S.config, today()), n = s.pending.length + s.requested.length, dot = document.querySelector('#tabs [data-t="dad"] .dotn');
-    if (!S.config.pin) S.open = true; hero(s); if (S.tab === 'card') card(s); if (S.tab === 'money') money(s); if (S.tab === 'books') BookRoom.refresh(); if (S.tab === 'dad') DadCorner.draw(s); dot.hidden = !n; dot.textContent = n; levelUp(s);
+    if (!NEED.every((k) => S.got.has(k))) return; const s = S.sum = R.summarize([...S.days.values()], S.config, today()), n = s.pending.length + s.requested.length + FighterRoom.fresh(), dot = document.querySelector('#tabs [data-t="dad"] .dotn');
+    if (!S.config.pin) S.open = true; hero(s); if (S.tab === 'card') card(s); if (S.tab === 'money') money(s); if (S.tab === 'books') BookRoom.refresh(); if (S.tab === 'dad') DadCorner.draw(s); dot.hidden = !n; dot.textContent = n; if (S.tab === 'me' && !meBusy()) FighterRoom.draw(s); levelUp(s); FighterRoom.news(s);
   }
+  const meBusy = () => { const a = document.activeElement; return $('me').childElementCount && ($('me').querySelector('.pad') || (a && $('me').contains(a) && /INPUT|TEXTAREA/.test(a.tagName))); };
   function levelUp(s) {
-    if (S.level !== null && s.level > S.level) { const up = s.rank.index > S.rank; $('lu-small').textContent = up ? 'New rank: ' + s.rank.name : 'Level up'; $('lu-big').textContent = 'Level ' + s.level; const b = int(S.config.levelBonus, 0, 1e4) * (s.level - S.level); $('lu-text').textContent = b ? '+' + b + ' purse. Spend it or stack it.' : 'Keep going.'; $('levelup').classList.add('show'); $('lu-close').focus(); bell(2); }
+    if (S.level !== null && s.level > S.level) { const up = s.rank.index > S.rank; $('lu-small').textContent = up ? 'New rank: ' + s.rank.name : 'Level up'; $('lu-big').textContent = 'Level ' + s.level; $('lu-big').classList.remove('long'); const b = int(S.config.levelBonus, 0, 1e4) * (s.level - S.level); $('lu-text').textContent = b ? '+' + b + ' purse. Spend it or stack it.' : 'Keep going.'; $('levelup').classList.add('show'); $('lu-close').focus(); bell(2); }
     S.level = s.level; S.rank = s.rank.index;
   }
   async function start() {
@@ -186,12 +181,12 @@ const APP = (() => {
     const d = S.db = await STORE.open(SEED), got = (k) => { S.got.add(k); soon(); }, map = (q) => Object.fromEntries(q.docs.map((x) => [x.id, x.data()])), arr = (q) => q.docs.map((x) => Object.assign({ id: x.id }, x.data()));
     d.doc('config/main').onSnapshot((x) => { S.config = x.data() || {}; got('config'); }); d.collection('tasks').onSnapshot((q) => { S.tasks = arr(q); got('tasks'); }); d.collection('rewards').onSnapshot((q) => { S.rewards = arr(q); got('rewards'); });
     d.collection('places').onSnapshot((q) => { S.places = map(q); got('places'); }); d.collection('shelf').onSnapshot((q) => { S.shelf = map(q); got('shelf'); }); d.collection('books').onSnapshot((q) => { S.books = map(q); got('books'); });
-    d.collection('days').onSnapshot((q) => { S.days = new Map(q.docs.map((x) => [x.id, Object.assign({ day: x.id }, x.data())])); got('days'); }); d.doc('boss/current').onSnapshot((x) => { S.boss = x.data() || null; got('boss'); }); d.doc('camp/main').onSnapshot((x) => { S.camp = x.data() || {}; got('camp'); }); d.doc('money/main').onSnapshot((x) => { S.money = x.data() || {}; got('money'); });
+    d.collection('days').onSnapshot((q) => { S.days = new Map(q.docs.map((x) => [x.id, Object.assign({ day: x.id }, x.data())])); got('days'); }); d.doc('boss/current').onSnapshot((x) => { S.boss = x.data() || null; got('boss'); }); d.doc('camp/main').onSnapshot((x) => { S.camp = x.data() || {}; got('camp'); }); d.doc('fighter/main').onSnapshot((x) => { S.fighter = x.data() || {}; got('fighter'); }); d.collection('ideas').onSnapshot((q) => { S.ideas = map(q); got('ideas'); }); d.doc('money/main').onSnapshot((x) => { S.money = x.data() || {}; got('money'); });
     S.chess = (await d.doc('chess/main').get()).data() || null; const m = (id) => $(id);
     ChessGym.mount(m('chess'), { load: () => S.chess, save: (v) => { S.chess = v; d.doc('chess/main').set(v).catch(fail); }, award, count, day: (t) => short(dayOf(t)), name: () => S.config.name || 'You' });
     S.books = map(await new Promise((ok) => { const off = d.collection('books').onSnapshot((q) => { setTimeout(() => off(), 0); ok(q); }); }));
     BookRoom.mount(m('books'), { bonus: bonusPanel, bonusRules, task: (id) => S.tasks.find((t) => t.id === id), shelf: () => S.shelf, books: () => S.books, config: () => S.config, saveBook: (id, v) => { S.books[id] = deep(S.books[id] || {}, v); d.doc('books/' + id).merge(v).catch(fail); }, award, count, sold, short, dayOf, today, bell }); got('chess');
-    $('tabs').firstElementChild.append(...TABS.map(([k, t]) => el('button', { type: 'button', 'data-t': k, onclick: () => go(k) }, el('span', { svg: ICON[k] }), t, k === 'dad' ? el('span', { class: 'dotn', hidden: true }) : null))); $('lu-close').onclick = () => $('levelup').classList.remove('show'); go('card');
+    $('tabs').firstElementChild.append(...TABS.map(([k, t]) => el('button', { type: 'button', 'data-t': k, onclick: () => go(k) }, el('span', { svg: ICON[k] }), t, k === 'dad' ? el('span', { class: 'dotn', hidden: true }) : null))); $('lu-close').onclick = () => { $('levelup').classList.remove('show'); if (S.sum) FighterRoom.news(S.sum); }; go('card');
     let left = 0; const fresh = () => { if (document.hidden) { left = left || Date.now(); return; } if (left && Date.now() - left > 120000 && S.config.pin) S.open = false; left = 0; soon(); }; document.addEventListener('visibilitychange', fresh); setInterval(fresh, 60000);
   }
   const deep = (a, b) => { const o = Object.assign({}, a); for (const k of Object.keys(b)) o[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && o[k] && typeof o[k] === 'object' ? deep(o[k], b[k]) : b[k]; return o; };

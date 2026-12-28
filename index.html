@@ -19,7 +19,8 @@
 <main class="poster">
 <header id="hero">
   <div class="bill"><span class="kicker">Main event</span><span class="kicker" id="today-label"></span></div>
-  <div class="main"><div id="avatar" aria-hidden="true"></div><div><h1 id="ring-name">Fight Card</h1><div class="rank" id="rank-line">Loading</div></div></div>
+  <div id="scene"></div>
+  <div class="main"><div><h1 id="ring-name">Fight Card</h1><div class="rank" id="rank-line">Loading</div></div></div>
   <div class="xpbar">
     <div class="track" role="progressbar" aria-label="XP to the next level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="xp-track"><div class="fill" id="xp-fill"></div></div>
     <div class="cap"><span id="xp-left"></span><span id="xp-right"></span></div>
@@ -29,6 +30,7 @@
   </div>
 </header>
 <div class="tab" id="card"></div>
+<div class="tab" id="me" hidden></div>
 <div class="tab" id="chess" hidden></div>
 <div class="tab" id="books" hidden></div>
 <div class="tab" id="money" hidden></div>
@@ -50,6 +52,8 @@
 <script src="ring.js"></script>
 <script src="books-data.js"></script>
 <script src="books-ui.js"></script>
+<script src="fighter.js"></script>
+<script src="me-ui.js"></script>
 <script src="dad-ui.js"></script>
 <script src="app.js"></script>
 <script src="main.js"></script>

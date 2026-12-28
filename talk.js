@@ -29,7 +29,7 @@ const TALK = (() => {
   // The phone picks its own Spanish voice from the language, that is how downloaded voices work on iPhone.
   function speak(text, lang, slow, then) {
     const s = window.speechSynthesis; if (!s || !window.SpeechSynthesisUtterance) { if (then) then(false); return false; }
-    if (s.speaking || s.pending) s.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = lang || 'es-US'; u.rate = slow ? .6 : .9;
+    if (s.speaking || s.pending) s.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = lang || 'es-MX'; u.rate = slow ? .6 : .9;
     if (!ios) { const V = s.getVoices().filter((v) => /^es/i.test(v.lang)), v = V.find((x) => /US|MX|419/.test(x.lang)) || V[0]; if (/^es/.test(u.lang) && v) u.voice = v; }
     let over = false; const fin = (ok) => { if (over) return; over = true; if (then) then(ok); }; u.onend = () => fin(true); u.onerror = () => fin(false); setTimeout(() => fin(false), 6000); speak.keep = u; setTimeout(() => s.speak(u), 30); return true;
   }

@@ -25,9 +25,10 @@ const STORE = (() => {
   async function open(seed) {
     const m = read();
     if (!m['config/main']) { m['config/main'] = copy(seed.config); for (const k of ['tasks', 'rewards', 'places', 'shelf']) for (const [id, v] of Object.entries(seed[k] || {})) m[k + '/' + id] = copy(v); m['boss/current'] = copy(seed.boss); write(); }
+    if (typeof UPGRADE !== 'undefined' && UPGRADE.run(m, seed, RULES)) write(); if (!m['config/main'].dailyFrom) { m['config/main'].dailyFrom = RULES.dayKey(new Date()); write(); }
     return { doc, collection };
   }
   const dump = () => JSON.stringify({ app: 'fight-card-xp', saved: new Date().toISOString(), data: read() }, null, 1);
-  function restore(text) { const j = JSON.parse(text); if (!j || j.app !== 'fight-card-xp' || !plain(j.data) || !j.data['config/main']) throw new Error('not a backup'); mem = j.data; write(); }
+  function restore(text) { const j = JSON.parse(text); if (!j || j.app !== 'fight-card-xp' || !plain(j.data) || !j.data['config/main']) throw new Error('not a backup'); mem = j.data; if (typeof UPGRADE !== 'undefined') UPGRADE.run(mem, SEED, RULES); write(); }
   return { open, dump, restore, get broken() { return broken; } };
 })();

@@ -17,8 +17,8 @@ const FIGHTER = (() => {
   const POWER = [['fire', 'Fire'], ['ice', 'Ice'], ['bolt', 'Lightning'], ['shadow', 'Shadow'], ['water', 'Water'], ['star', 'Star power']];
   const xml = (t) => String(t || '').replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
   const BASE = { type: 'kid', skin: '#A0673E', coat: '#2F8F5B', hair: 'fade', hairColor: '#17130C', face: 'ready', trunks: '#1B4B9C', wall: '#31557F', line: '', punch: '', patch: '', item: '', power: '', words: '', wear: {} };
-  // XP in each stat where a new stage starts. Reading pays the most XP, so its steps are further apart. The first one comes in days, the last in about three months.
-  const STEPS = { body: [0, 100, 320, 900, 2000], mind: [0, 150, 900, 3000, 7000], discipline: [0, 80, 350, 1100, 2400], home: [0, 50, 200, 600, 1400] };
+  // XP in each stat where a new stage starts. Reading pays the most XP, so its steps are further apart. The first one comes in days, the last in about three to four months.
+  const STEPS = { body: [0, 100, 500, 1800, 4500], mind: [0, 150, 900, 3000, 7000], discipline: [0, 80, 400, 1500, 4000], home: [0, 30, 120, 350, 900] };
   // What each stage gives. Index 0 is day one.
   const GIVES = {
     body: ['A clean jab', 'New gloves and the 1-2', 'Boxing boots and the 1-2-3', 'A heavy bag and a four-punch combo', 'Champion gloves and a five-punch combo'],
@@ -37,7 +37,7 @@ const FIGHTER = (() => {
     { id: 'bolt', slot: 'trunks', name: 'Lightning trunks', how: 'Do 10 reading rounds', key: 'reads', n: 10 },
     { id: 'flame', slot: 'trunks', name: 'Flame trunks', how: 'Box 4 days in one week', key: 'week', n: 4 },
     { id: 'check', slot: 'trunks', name: 'Chessboard trunks', how: 'Beat 3 chess partners', key: 'beat', n: 3 },
-    { id: 'stars', slot: 'gloves', name: 'Star gloves', how: 'Jump rope or push-ups 10 times', key: 'moves', n: 10 },
+    { id: 'stars', slot: 'gloves', name: 'Star gloves', how: 'Finish the workout 10 times', key: 'moves', n: 10 },
     { id: 'gold', slot: 'gloves', name: 'Gold gloves', how: 'Reach level 15', key: 'level', n: 15 },
     { id: 'spark', slot: 'glow', name: 'Sparks', how: 'Keep a 7-day streak', key: 'streak', n: 7 },
   ];

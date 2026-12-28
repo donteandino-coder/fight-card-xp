@@ -10,9 +10,9 @@ const BookRoom = (() => {
   function list() {
     const sh = api.shelf(), out = BOOKS.plan.map((b, i) => Object.assign({ order: i }, b, sh[b.id] || {}));
     for (const id of Object.keys(sh)) if (!BOOKS.plan.some((b) => b.id === id)) out.push(Object.assign({ id, order: 100 }, sh[id]));
-    return out.filter((b) => !b.hidden).sort((a, b) => (a.from || '').localeCompare(b.from || '') || a.order - b.order);
+    return out.filter((b) => !b.hidden).sort((a, b) => a.order - b.order);
   }
-  const prog = (id) => Object.assign({ page: 0, ch: 0, rounds: 0, log: {}, qs: {}, t: {}, off: {} }, api.books()[id] || {});
+  const START = Object.fromEntries(BOOKS.plan.map((b) => [b.id, b.start || 0])), prog = (id) => Object.assign({ page: 0, ch: START[id] || 0, rounds: 0, log: {}, qs: {}, t: {}, off: {} }, api.books()[id] || {});
   const test = (b) => b.test || BOOKS.tests[b.id] || null;
   const isDone = (b) => !!b.done || !!prog(b.id).won;
   function current() { const L = list(), pick = api.config().book; return L.find((b) => b.id === pick && !isDone(b)) || L.find((b) => !isDone(b)) || null; }
@@ -30,7 +30,7 @@ const BookRoom = (() => {
     const b = current(); if (!b) return [head('Book room'), el('div', { class: 'panel stack' }, el('p', { class: 'big', text: 'Every book on the plan is done.' }), el('p', { class: 'note', text: 'Dad can add more in his corner.' }))];
     const p = prog(b.id), n = api.count('read'), ch = chapters(b), pct = ch ? p.ch / ch : b.pages ? p.page / b.pages : 0;
     return [head('Book room', '20 minutes, twice a day'),
-      el('div', { class: 'panel stack' }, el('span', { class: 'kicker', text: b.half && !p.rounds ? 'Second half' : 'Now reading' }), el('p', { class: 'big title', text: b.title }), el('p', { class: 'note', text: b.by + (b.to ? '. Finish by ' + api.short(b.to) + '.' : '.') }),
+      el('div', { class: 'panel stack' }, el('span', { class: 'kicker', text: 'Now reading' }), el('p', { class: 'big title', text: b.title }), el('p', { class: 'note', text: b.by + (b.to ? '. Finish by ' + api.short(b.to) + '.' : '.') }),
         el('div', { class: 'xpbar flat' }, el('div', { class: 'track' }, el('div', { class: 'fill', style: 'width:' + Math.round(Math.min(1, pct) * 100) + '%' })), el('div', { class: 'cap' }, el('span', { text: p.page ? 'Page ' + p.page + (b.pages ? ' of ' + b.pages : '') : 'No page yet' }), el('span', { text: ch ? 'Chapter ' + p.ch + ' of ' + ch : '' }))),
         n >= 2 ? el('p', { class: 'big win', text: 'Both rounds done today.' }) : btn(n ? 'Start round 2' : 'Read 20 minutes', () => begin(b), 'red'), el('p', { class: 'note', text: n >= 2 ? 'Read more if you want to. Tomorrow it counts again.' : 'Pays ' + pay(n).xp + ' XP and ' + pay(n).purse + ' purse' + (n ? ', and it counts toward your bonus pick.' : '. Round 2 pays ' + pay(1).xp + ' XP and ' + pay(1).purse + ' purse, plus a step toward a bonus pick.') + ' Read 20, then finish the chapter you are on.' }), el('button', { type: 'button', class: 'link', text: 'Fix my page', onclick: () => fix(b) })),
       api.bonus(), gates(b, p), list().filter((x) => x.id !== b.id && prog(x.id).won && prog(x.id).mission !== 'ok').map((x) => mission(x, prog(x.id), true)), mission(b, p), talk(b, p), shelf(b)];
@@ -40,7 +40,7 @@ const BookRoom = (() => {
   const pay = (n) => { const t = api.task('t-read') || { xp: 20, purse: 5 }, x = api.bonusRules(); return { xp: t.xp + (n === 1 ? x.xp : 0), purse: t.purse + (n === 1 ? x.purse : 0) }; };
   function gates(b, p) {
     const t = test(b), G = [['one', 'Test 1'], ['two', 'Test 2'], ['final', 'The final']];
-    if (!t) return el('div', null, el('div', { class: 'grp', text: 'Book tests' }), el('div', { class: 'panel' }, el('p', { class: 'note', text: 'The tests for this book are not in yet. Keep reading. Dad adds them in his corner.' })));
+    if (!t) return el('div', null, el('div', { class: 'grp', text: 'Book tests' }), el('div', { class: 'panel' }, el('p', { class: 'note', text: 'No tests in for this one yet. Keep reading.' }), p.rounds > 2 || p.fin ? el('div', { class: 'row-btns' }, p.fin ? el('span', { class: 'tag wait', text: 'Waiting on Dad' }) : btn('I finished this book', () => sheet('Finished it?', el('p', { text: 'Dad is going to ask you about it. When he says yes, it counts as won and the next book opens.' }), el('div', { class: 'row-btns' }, btn('Yes, all of it', () => { const xp = Math.min(200, b.pages || 100); api.award({ kind: 'finish', sub: b.id, name: 'Finished ' + b.title, note: 'Ask him: ' + BOOKS.talk.join(' '), stat: 'mind', xp, purse: Math.round(xp / 2), status: 'pending' }); api.saveBook(b.id, { fin: true }); close(); toast('Sent to Dad'); draw(); }, 'red'), btn('Not yet', close, 'ghost'))), 'ghost')) : null));
     const card = ([k, name]) => { const s = state(b, k); return el(s.go ? 'button' : 'div', Object.assign({ class: 'gate' + (s.pass ? ' done' : s.go ? ' open' : '') }, s.go ? { type: 'button', onclick: () => enter(b, k) } : {}), el('b', { text: name }), s.text); };
     return el('div', null, el('div', { class: 'grp', text: 'Book tests' }), el('div', { class: 'gates' }, G.map(card)), el('p', { class: 'note', style: 'margin-top:8px', text: 'Win the final and it pays ' + (b.pages ? b.pages + ' XP and ' + Math.round(b.pages / 2) + ' purse' : '1 XP a page') + (api.config().bookPrize ? ', plus ' + api.config().bookPrize : '') + '.' }));
   }
@@ -55,7 +55,7 @@ const BookRoom = (() => {
     return { go: true, text: k === 'final' ? 'Open. 10 questions, book in your hand.' : 'Open. 5 questions, 4 to pass.' };
   }
   function mission(b, p, owed) {
-    if (!b.mission) return null; const sold = b.sales ? Math.min(b.sales, api.sold(b.from)) : 0;
+    if (!b.mission) return null; const sold = b.sales ? Math.min(b.sales, api.sold(b.since || b.from)) : 0;
     return el('div', null, el('div', { class: 'grp', text: owed ? 'Still to do for ' + b.title : 'The mission' }), el('div', { class: 'panel stack' }, el('p', { class: 'big', text: b.mission }), b.sales ? el('p', { class: 'note', text: sold + ' of ' + b.sales + ' sold. Log each sale in the Money tab.' }) : null,
       p.mission === 'ok' ? el('span', { class: 'tag ok', text: 'Mission done' }) : p.mission === 'sent' ? el('span', { class: 'tag wait', text: 'Waiting on Dad' }) : btn('I did it', () => { api.award({ kind: 'mission', sub: b.id, name: 'Mission: ' + b.title, note: b.mission, stat: 'mind', xp: 40, purse: 15, status: 'pending' }); api.saveBook(b.id, { mission: 'sent' }); toast('Sent to Dad'); }), p.mission === 'ok' ? null : el('p', { class: 'note', text: 'Pays 40 XP and 15 purse.' })));
   }
@@ -63,9 +63,8 @@ const BookRoom = (() => {
   const talk = (b) => el('div', null, el('div', { class: 'grp', text: 'Talk about it with Dad' }), el('div', { class: 'panel' }, el('p', { class: 'big', text: talkAt(b) })));
 
   function shelf(cur) {
-    const L = list(), row = (b) => { const d = isDone(b), now = cur && b.id === cur.id; return el('div', { class: 'shelf' }, el('div', null, el('b', { text: b.title }), el('span', { class: 'note', text: b.by || '' })), d ? el('span', { class: 'tag ok', text: 'Won' }) : now ? el('span', { class: 'tag wait', text: 'Now' }) : el('span', { class: 'note', text: b.from ? api.short(b.from) + ' to ' + api.short(b.to) : 'Later' })); };
+    const L = list(), row = (b) => { const d = isDone(b), now = cur && b.id === cur.id; return el('div', { class: 'shelf' }, el('div', null, el('b', { text: b.title }), el('span', { class: 'note', text: b.by || '' })), d ? el('span', { class: 'tag ok', text: 'Won' }) : now ? el('span', { class: 'tag wait', text: 'Now' }) : el('span', { class: 'note', text: b.from && b.to ? api.short(b.from) + ' to ' + api.short(b.to) : 'Later' })); };
     return el('div', { class: 'stack' }, el('div', { class: 'grp', text: 'Your shelf' }), el('div', { class: 'panel' }, L.map(row)),
-      el('details', { class: 'panel' }, el('summary', { text: 'Break books' }), el('p', { class: 'note', text: 'Read these any time. No test, no points, just because they are good.' }), BOOKS.breaks.map((x) => el('p', { text: x }))),
       el('details', { class: 'panel' }, el('summary', { text: 'Weekend skills with Dad' }), BOOKS.skills.map((x) => el('div', { class: 'shelf' }, el('div', null, el('b', { text: x.title }), el('span', { class: 'note', text: x.mission })), el('span', { class: 'note', text: x.when })))));
   }
   function fix(b) {
@@ -74,7 +73,7 @@ const BookRoom = (() => {
   }
   const field = (label, value, type) => { const id = 'b' + Math.random().toString(36).slice(2, 7), i = el('input', { id, type: type === 'number' ? 'number' : 'text', inputmode: type === 'number' ? 'numeric' : null, value: String(value), autocomplete: 'off' }); return { in: i, box: el('div', { class: 'field' }, el('label', { for: id, text: label }), i) }; };
   const pick = (label, n, v) => { const id = 'b' + Math.random().toString(36).slice(2, 7), s = el('select', { id }, el('option', { value: 0, text: 'None yet' }), Array.from({ length: n }, (_, i) => el('option', { value: i + 1, selected: i + 1 === v, text: 'Chapter ' + (i + 1) + (i + 1 === n ? ' (the end)' : '') }))); return { in: s, box: el('div', { class: 'field' }, el('label', { for: id, text: label }), s) }; };
-  const area = (label, ph) => { const id = 'b' + Math.random().toString(36).slice(2, 7), t = el('textarea', { id, placeholder: ph || '', maxlength: 600 }); return { in: t, box: el('div', { class: 'field' }, el('label', { for: id, class: 'plain', text: label }), t) }; };
+  const area = (label, ph) => { const id = 'b' + Math.random().toString(36).slice(2, 7), t = el('textarea', { id, placeholder: ph || '', maxlength: 600 }), n = el('p', { class: 'note', role: 'status' }); return { in: t, box: el('div', { class: 'field' }, el('label', { for: id, class: 'plain', text: label }), TALK.can ? STUDIO.mic(t, n) : null, t, n) }; };
 
   /* ---------- a 20-minute round ---------- */
   function begin(b) {

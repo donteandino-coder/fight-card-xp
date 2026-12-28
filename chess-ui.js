@@ -159,8 +159,10 @@ const ChessGym = (() => {
     let d = 0; const before = S.rating;
     if (!l.backs && l.moves.length > 5) { const E = 1 / (1 + Math.pow(10, (l.r - S.rating) / 400)); d = Math.round((S.games < 20 ? 32 : 24) * (res - E)); S.rating = Math.max(150, S.rating + d); d = S.rating - before; }
     S.games++; if (res === 1) S.wins++; const pays = []; const first = l.id && res === 1 && !S.beat[l.id] && !l.backs; if (first) S.beat[l.id] = 1;
-    if (l.moves.length > 5 && api.count('game') < PER) { const xp = l.hints ? 2 : 5; api.award({ kind: 'chess', sub: 'game', name: (res === 1 ? 'Chess: beat ' : res ? 'Chess: draw with ' : 'Chess: went the distance with ') + l.name, stat: 'mind', xp, purse: 0 }); pays.push('+' + xp + ' XP for finishing'); }
-    let ups = 0; while (S.rating >= S.paid + 25) { S.paid += 25; ups++; } if (ups) { api.award({ kind: 'chess', sub: 'peak', name: 'New best chess rating: ' + S.rating, stat: 'mind', xp: 40 * ups, purse: 15 * ups }); pays.push('+' + 40 * ups + ' XP and +' + 15 * ups + ' purse for a new best'); }
+    if (!api.count('chessday') && (l.moves.length >= 20 || /mate/i.test(r.why))) { const t = api.task('t-chess'); api.award({ kind: 'task', taskId: 't-chess', sub: 'chessday', name: (res === 1 ? 'Chess: beat ' : res ? 'Chess: draw with ' : 'Chess: went the distance with ') + l.name, stat: 'mind' }); pays.push('Chess is done for today. +' + (t ? t.xp : 20) + ' XP' + (t && t.purse ? ' and +' + t.purse + ' purse' : '')); }
+    else if (!api.count('chessday')) pays.push('That one was too short to count for today. Play one all the way.');
+    else if (l.moves.length > 5 && api.count('game') < PER) { const xp = l.hints ? 2 : 5; api.award({ kind: 'chess', sub: 'game', name: (res === 1 ? 'Chess: beat ' : res ? 'Chess: draw with ' : 'Chess: went the distance with ') + l.name, stat: 'mind', xp, purse: 0 }); pays.push('+' + xp + ' XP for finishing'); }
+    let ups = 0; while (S.rating >= S.paid + 25) { S.paid += 25; ups++; } if (ups) { api.award({ kind: 'chess', sub: 'peak', name: 'New best chess rating: ' + S.rating, stat: 'mind', xp: 30 * ups, purse: 15 * ups }); pays.push('+' + 30 * ups + ' XP and +' + 15 * ups + ' purse for a new best'); }
     S.peak = Math.max(S.peak, S.rating);
     const rec = { at: Date.now(), id: l.id, name: l.name, r: l.r, res, why: r.why, d, side: l.side, start: l.start, moves: l.moves.join(' ') }; S.log.push(rec); if (S.log.length > 60) S.log.shift();
     S.live = null; save(); Object.assign(G, { rec, pays, d, first }); setTimeout(() => show('over'), 900);
@@ -217,7 +219,7 @@ const ChessGym = (() => {
     return [el('div', { class: 'bar' }, el('button', { type: 'button', class: 'link', text: 'Chess gym', onclick: () => show('home') })), head('Puzzle of the day', d.own ? 'From your own game' : 'One right move'),
       lesson(d.fen, d.best, side, (ok) => {
         d.done = ok ? 'yes' : 'no'; const p = d.own && S.puz.find((x) => x.fen === d.fen); if (p) { if (ok) { p.box++; if (p.box >= GAPS.length) S.puz = S.puz.filter((x) => x !== p); else p.due = d.n + GAPS[p.box]; } else { p.box = 0; p.due = d.n + 1; } } else if (!ok) S.puz.push({ fen: d.fen, best: d.best, text: d.text, due: d.n + 2, box: 0 });
-        if (ok) { api.award({ kind: 'chess', sub: 'puzzle', name: 'Solved the chess puzzle', stat: 'mind', xp: 10, purse: 0 }); toast('+10 XP'); } save(); after.replaceChildren(d.text ? el('p', { text: d.text }) : '', btn('Chess gym', () => show('home'), 'ghost'));
+        if (ok) { api.award({ kind: 'chess', sub: 'puzzle', name: 'Solved the chess puzzle', stat: 'mind', xp: 5, purse: 0 }); toast('+5 XP'); } save(); after.replaceChildren(d.text ? el('p', { text: d.text }) : '', btn('Chess gym', () => show('home'), 'ghost'));
       }, after)];
   }
 

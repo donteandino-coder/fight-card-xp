@@ -8,19 +8,20 @@ const RULES = (() => {
     { id: 'home', name: 'Home', note: 'chores' },
   ];
 
-  // Rank comes from the overall level.
+  // Rank comes from the overall level. A good week is one level, so Legend is a full year of good weeks.
   const RANKS = [
     { min: 1, name: 'Rookie' },
     { min: 3, name: 'Prospect' },
     { min: 6, name: 'Contender' },
-    { min: 10, name: 'Champion' },
-    { min: 15, name: 'Undisputed' },
-    { min: 22, name: 'Hall of Famer' },
-    { min: 30, name: 'Legend' },
+    { min: 12, name: 'Champion' },
+    { min: 20, name: 'Undisputed' },
+    { min: 35, name: 'Hall of Famer' },
+    { min: 52, name: 'Legend' },
+    { min: 104, name: 'Immortal' },
   ];
 
-  // Overall level: 100 XP for the first level, 50 more for each one after.
-  const MAIN = { base: 100, step: 50 };
+  // Every level costs the same: five full school days.
+  const MAIN = { base: 500, step: 0 };
   // Each stat levels on its own, faster curve.
   const STAT = { base: 40, step: 20 };
 
@@ -130,7 +131,7 @@ const RULES = (() => {
       }
     }
 
-    const main = levelFrom(xp, MAIN);
+    const main = levelFrom(xp + num(config && config.carry), MAIN);
     const levelBonus = Math.max(0, num(config && config.levelBonus)) * (main.level - 1);
     const stats = STATS.map((s) => Object.assign({ xp: statXp[s.id] }, s, levelFrom(statXp[s.id], STAT)));
     const byTime = (a, b) => num(b.at) - num(a.at);

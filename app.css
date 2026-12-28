@@ -144,7 +144,7 @@ body.locked{overflow:hidden}
 .tab{display:flex;flex-direction:column;gap:22px}
 .tab[hidden]{display:none}
 #tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--ink);padding-bottom:env(safe-area-inset-bottom);display:flex;justify-content:center}
-#tabs div{display:grid;grid-template-columns:repeat(5,1fr);width:100%;max-width:520px}
+#tabs div{display:grid;grid-template-columns:repeat(6,1fr);width:100%;max-width:520px}
 #tabs button{background:none;border:0;color:#D9CDA6;font-family:var(--label);font-weight:700;font-size:13px;letter-spacing:.06em;text-transform:uppercase;padding:9px 2px 10px;min-height:58px;display:flex;flex-direction:column;align-items:center;gap:3px;position:relative}
 #tabs button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
 #tabs button[aria-current="page"]{color:var(--stock);box-shadow:inset 0 4px 0 var(--stock)}
@@ -271,3 +271,27 @@ input,select,textarea{font-size:16px}
 .stage.flash{animation:flash .8s ease-out}
 @keyframes flash{0%{filter:brightness(3)}40%{filter:brightness(1.4);transform:scale(1.03)}}
 .said{font-weight:700;font-size:19px;line-height:1.3;overflow-wrap:anywhere}
+
+#tabs button{font-size:11.5px;letter-spacing:.02em}
+/* the daily card */
+.rounds.seven{margin:0 0 12px;flex-wrap:nowrap}.rounds.seven i{flex:1;width:auto;height:16px}.rounds i.half{background:repeating-linear-gradient(45deg,var(--red) 0 4px,#fff 4px 8px)}
+.rounds.seven i.on{background:var(--ok)}.note.foot{margin-top:12px;color:var(--ink);font-weight:600}#gymbell{margin-top:12px}#gymbell .bell{width:100%;min-height:58px}
+.days7{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.days7 div{border:2px solid var(--ink);background:#fff;text-align:center;padding:5px 0;min-height:46px;font-family:var(--label);font-weight:700;font-size:12px;display:flex;flex-direction:column;align-items:center;justify-content:center}.days7 b{font-size:14px}
+.days7 .half{background:var(--stock)}.days7 .on{background:var(--ok);color:#fff}.days7 .now{outline:3px solid var(--red);outline-offset:1px}
+.bar_.tall{height:18px}.pts.hotp{color:var(--red)}.clock{font-family:var(--display);font-size:72px;line-height:1;text-align:center;margin:4px 0}.clock.hot{color:var(--red)}button.tag{cursor:pointer}
+/* spanish */
+.sp-track{height:14px;border:2px solid var(--ink);background:var(--paper)}.sp-track i{display:block;height:100%;background:var(--ok);transition:width .3s}
+.sp-top{display:flex;align-items:flex-end;margin-bottom:-14px;pointer-events:none}.sp-face{width:84px}.sp-face svg{display:block;width:100%;height:auto}.sp-face.pop{animation:pop .4s}
+@keyframes pop{40%{transform:translateY(-10px) rotate(-6deg) scale(1.08)}}
+.sp-lead{font-family:var(--label);font-weight:700;letter-spacing:.05em;text-transform:uppercase;font-size:13px;color:var(--muted);margin:0}
+.sp-say{font-size:25px;line-height:1.25;font-weight:700;margin:0;overflow-wrap:anywhere}.sp-say .hit{color:var(--ok)}.sp-say .mis{color:var(--red);text-decoration:underline wavy}
+.btn.plain{text-transform:none;letter-spacing:0;font-size:17px;min-height:50px}.btn.bad{background:var(--red);color:#fff}.btn.sel{background:var(--stock)}
+.sp-list{display:flex;flex-direction:column;gap:9px}.sp-pairs{display:grid;grid-template-columns:1fr 1fr;gap:9px}.sp-pairs .btn{font-size:16px;padding:6px;overflow-wrap:anywhere}
+.sp-line{min-height:58px;border-bottom:3px solid var(--ink);display:flex;flex-wrap:wrap;gap:7px;align-items:flex-end;padding-bottom:7px}.sp-tray{display:flex;flex-wrap:wrap;gap:8px;min-height:96px;align-content:flex-start}
+.chip{border:2px solid var(--ink);background:#fff;box-shadow:2px 2px 0 var(--ink);font:600 18px/1.2 inherit;font-family:inherit;padding:9px 12px;min-height:44px;color:var(--ink)}.chip.gone{opacity:.18;box-shadow:none}
+.sp-out{border:2px solid var(--ink);box-shadow:5px 5px 0 var(--ink);padding:12px;display:flex;flex-direction:column;gap:9px;background:var(--paper)}.sp-out.ok{background:#DDF0D9}.sp-out.no{background:#F7DDD6}.sp-out p{margin:0}
+.rec.two{grid-template-columns:1fr 1fr}
+@media(max-width:350px){#tabs button{font-size:10px}#tabs button svg{width:21px;height:21px}.sp-say{font-size:22px}}
+@media(prefers-reduced-motion:reduce){.sp-face.pop,.mic.live{animation:none}}
+.btn.ok:disabled,.btn.bad:disabled,.btn.sel:disabled{opacity:1}.sp-top{margin-top:-8px}
+.mic2{align-self:flex-start;min-height:44px}.mic2.live{background:var(--red);color:#fff}.field .mic{margin:4px 0 8px;width:100%}

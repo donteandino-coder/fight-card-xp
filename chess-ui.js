@@ -15,6 +15,12 @@ const ChessGym = (() => {
     { id: 'prof', name: 'The Professor', r: 1500, note: 'Plans three moves ahead.' },
     { id: 'champ', name: 'The Champ', r: 1750, note: 'Bring your best. He already did.' },
   ];
+  // Powers he can give the partners he makes up. All of them stay inside the rules of chess.
+  const POWERS = [
+    { id: 'back', name: 'Comeback', what: 'Once a game, when you take a big piece, he takes his move back and tries again.' },
+    { id: 'lock', name: 'Locked in', what: 'When he is losing, he plays his next five moves a lot better.' },
+    { id: 'fast', name: 'Fast start', what: 'His first eight moves are a lot better than the rest.' },
+  ];
   const DAYMS = 864e5, GAPS = [1, 3, 7, 21];
   let root, api, S, view = 'home', G = null, busy = false, worker = null, waiting = new Map(), wid = 0, B = null, epoch = 0;
 
@@ -103,15 +109,19 @@ const ChessGym = (() => {
     return [head('Chess gym', 'Spar, study, get sharper'),
       el('div', { class: 'tiles' }, tile(S.rating, 'Gym rating'), tile(S.peak, 'Your best'), tile(S.wins + '/' + S.games, 'Won')),
       el('div', { class: 'panel stack' }, live ? [el('p', { class: 'big', text: 'You have a fight going.' }), btn('Back to the board', () => { resume(); }, 'red')] : [el('p', { class: 'big', text: 'Even match' }), el('p', { class: 'note', text: 'A partner right at your level. Win and he gets tougher.' }), btn('Ring the bell', () => start(null, Math.max(200, Math.min(1900, S.rating))), 'red')]),
-      el('div', { class: 'panel stack' }, el('p', { class: 'big', text: 'Puzzle of the day' }), d.done ? el('p', { class: 'note', text: d.done === 'yes' ? 'Solved. A new one tomorrow.' : 'That one comes back another day. A new one tomorrow.' }) : [el('p', { class: 'note', text: d.own ? 'This one is from your own game. Find the move you missed.' : 'One right move. Pays 10 XP.' }), btn('Try it', () => show('puzzle'))]),
-      el('div', null, el('div', { class: 'grp', text: 'Sparring ladder' }), el('div', { class: 'panel' }, all().map((p) => el('div', { class: 'partner' }, el('span', { class: 'cost', text: p.r }), el('div', null, el('div', { class: 'nm', text: p.name + (p.mine ? ' (yours)' : '') }), el('div', { class: 'note', text: p.note })), S.beat[p.id] ? el('button', { type: 'button', class: 'btn small ok', onclick: () => start(p.id), 'aria-label': 'Beaten. Spar with ' + p.name + ' again', text: 'Beaten' }) : btn('Spar', () => start(p.id), 'small', { 'aria-label': 'Spar with ' + p.name })))), el('p', { class: 'note', style: 'margin-top:8px', text: 'These numbers are for this gym. They are not an official chess rating.' })),
+      el('div', { class: 'panel stack' }, el('p', { class: 'big', text: 'Play Dad' }), el('p', { class: 'note', text: (S.duo && S.duo.n ? 'You ' + S.duo.me + ', Dad ' + S.duo.dad + (S.duo.draw ? ', draws ' + S.duo.draw : '') + '. ' : '') + 'One phone, take turns. It counts as your chess for the day.' }), btn('Play Dad', () => startDad(), '')),
+      el('div', { class: 'panel stack' }, el('p', { class: 'big', text: 'Puzzle of the day' }), d.done ? el('p', { class: 'note', text: d.done === 'yes' ? 'Solved. A new one tomorrow.' : 'That one comes back another day. A new one tomorrow.' }) : [el('p', { class: 'note', text: d.own ? 'This one is from your own game. Find the move you missed.' : 'One right move. Pays 5 XP.' }), btn('Try it', () => show('puzzle'))]),
+      el('div', null, el('div', { class: 'grp', text: 'Sparring ladder' }), el('div', { class: 'panel' }, all().map((p) => el('div', { class: 'partner' }, el('span', { class: 'cost', text: p.r }), el('div', null, el('div', { class: 'nm', text: p.name + (p.mine ? ' (yours)' : '') }), el('div', { class: 'note', text: p.note }), p.power ? el('div', { class: 'pts', text: 'Power: ' + (POWERS.find((x) => x.id === p.power) || {}).name }) : null, p.mine ? el('button', { type: 'button', class: 'link', text: p.power ? 'Change the power' : 'Give him a power', 'aria-label': 'Power for ' + p.name, onclick: () => power(p) }) : null), S.beat[p.id] ? el('button', { type: 'button', class: 'btn small ok', onclick: () => start(p.id), 'aria-label': 'Beaten. Spar with ' + p.name + ' again', text: 'Beaten' }) : btn('Spar', () => start(p.id), 'small', { 'aria-label': 'Spar with ' + p.name })))), el('p', { class: 'note', style: 'margin-top:8px', text: 'These numbers are for this gym. They are not an official chess rating.' })),
       rec.length ? el('div', null, el('div', { class: 'grp', text: 'Last fights' }), el('div', { class: 'panel' }, rec.map((r) => el('div', { class: 'rec' }, el('time', { text: api.day(r.at) }), el('span', null, (r.res === 1 ? 'Beat ' : r.res ? 'Draw with ' : 'Lost to ') + r.name, el('span', { class: 'st', text: r.d ? '  ' + (r.d > 0 ? '+' : '') + r.d : '' })), el('button', { type: 'button', class: 'link', text: 'Watch the tape', onclick: () => { G = { rec: r }; show('tape'); } }))))) : null];
   }
   const tile = (b, t) => el('div', { class: 'tile' }, el('b', { text: b }), el('span', { text: t }));
 
+  function power(p) { UI.sheet('What is ' + p.name + '\u2019s power?', [el('p', { class: 'note', text: 'You made him, so you decide.' })].concat(POWERS.concat({ id: '', name: 'No power', what: 'Just him and the board.' }).map((x) => el('button', { type: 'button', class: 'btn wide plain ' + ((p.power || '') === x.id ? 'ok' : 'ghost'), onclick: () => { api.partner(p.id, { power: x.id }); UI.close(); api.bell(1); toast(x.id ? p.name + ' has ' + x.name : 'No power'); draw(); } }, el('b', { text: x.name }), el('span', { class: 'note', style: 'display:block', text: x.what })))), el('div', { class: 'row-btns' }, btn('Close', UI.close, 'ghost'))); }
+
   /* ---------- a game ---------- */
+  function startDad() { const go = () => { const d = S.duo || (S.duo = { me: 0, dad: 0, draw: 0, n: 0 }); S.live = { id: 'dad', duo: true, name: 'Dad', r: 0, style: '', start: C.START, moves: [], side: d.n % 2, hints: 0, backs: 0 }; save(); resume(); }; if (S.live && S.live.moves.length) UI.ask('Leave the other fight?', 'You have a game going with ' + S.live.name + '. Starting a new one ends it, and it will not count.', 'Start the new one', go); else go(); }
   function start(id, r) {
-    const go = () => { const p = id ? partner(id) : null; S.live = { id: id || '', name: p ? p.name : 'Even match', r: p ? p.r : r, style: p ? p.style || '' : '', start: C.START, moves: [], side: S.white ? 0 : 1, hints: 0, backs: 0 }; S.white = !S.white; save(); resume(); };
+    const go = () => { const p = id ? partner(id) : null; S.live = { id: id || '', name: p ? p.name : 'Even match', r: p ? p.r : r, style: p ? p.style || '' : '', power: p ? p.power || '' : '', start: C.START, moves: [], side: S.white ? 0 : 1, hints: 0, backs: 0 }; S.white = !S.white; save(); resume(); };
     if (S.live && S.live.moves.length) UI.ask('Leave the other fight?', 'You have a game going with ' + S.live.name + '. Starting a new one ends it, and it will not count.', 'Start the new one', go); else go();
   }
   function resume() { const l = S.live; G = { l, g: new C.Game(l.start), rated: l.rated !== false }; for (const m of l.moves) G.g.play(m); show('play'); }
@@ -120,7 +130,7 @@ const ChessGym = (() => {
     const { l, g } = G; B = Board({ flip: l.side === 1, mine: l.side, onmove: mine });
     G.status = el('p', { class: 'status', role: 'status' }); G.top = el('div', { class: 'who' }); G.bot = el('div', { class: 'who' });
     G.hintBtn = btn('Hint', hint, 'ghost'); G.backBtn = btn('Take back', takeBack, 'ghost');
-    const kids = [el('div', { class: 'bar' }, el('button', { type: 'button', class: 'link', text: 'Chess gym', onclick: () => show('home') }), el('span', { class: 'note', text: l.drill ? 'Practice, does not change your rating' : l.backs ? 'Rating is off, you took a move back' : '' })), G.top, B.box, G.bot, G.status, el('div', { class: 'row-btns three' }, G.hintBtn, G.backBtn, btn('Give up', () => UI.ask('Throw in the towel?', 'This counts as a loss.', 'Give up', () => finish({ winner: l.side ^ 1, why: 'giving up' })), 'ghost'))];
+    if (l.duo) G.hintBtn.hidden = true; const kids = [el('div', { class: 'bar' }, el('button', { type: 'button', class: 'link', text: 'Chess gym', onclick: () => show('home') }), el('span', { class: 'note', text: l.drill ? 'Practice, does not change your rating' : l.backs ? 'Rating is off, you took a move back' : '' })), G.top, B.box, G.bot, G.status, el('div', { class: 'row-btns three' }, G.hintBtn, G.backBtn, btn('Give up', () => UI.ask('Throw in the towel?', l.duo ? (g.side === l.side ? api.name() : 'Dad') + ' gives up this one.' : 'This counts as a loss.', 'Give up', () => finish({ winner: (l.duo ? g.side : l.side) ^ 1, why: 'giving up' })), 'ghost'))];
     const last = g.moves[g.moves.length - 1]; setTimeout(() => { if (view !== 'play') return; B.show(g, last ? { last: [C.from(last), C.to(last)] } : {}); bars(); turn(); }, 0);
     return kids;
   }
@@ -133,12 +143,20 @@ const ChessGym = (() => {
   const say = (t) => { if (G.status) G.status.textContent = t; };
   async function turn() {
     const { l, g } = G, r = g.result(); if (r) { finish(r); return; }
-    G.backBtn.disabled = busy || g.moves.length < (l.side ? 3 : 2) || (!l.drill && l.backs >= 1); G.hintBtn.disabled = busy || g.side !== l.side;
+    G.backBtn.disabled = busy || g.moves.length < (l.side ? 3 : 2) || (!l.drill && !l.duo && l.backs >= 1); if (l.duo) { G.backBtn.disabled = !g.moves.length; B.mine = g.side; say((g.inCheck() ? 'Check! ' : '') + (g.side === l.side ? api.name() + ', your move.' : 'Dad, your move.')); return; } G.hintBtn.disabled = busy || g.side !== l.side;
     if (g.side === l.side) { say(g.inCheck() ? 'Check! Protect your king.' : 'Your move.'); return; }
-    busy = true; G.hintBtn.disabled = G.backBtn.disabled = true; say(l.name + ' is thinking.'); const e = epoch, t = Date.now(); let a;
-    try { a = await ask({ do: 'move', start: l.start, moves: l.moves, rating: l.r, style: l.style }); } catch (x) { busy = false; say('The partner lost his place. Tap Chess gym, then Back to the board.'); return; }
+    busy = true; G.hintBtn.disabled = G.backBtn.disabled = true; say(G.told || l.name + ' is thinking.'); G.told = ''; const e = epoch, t = Date.now(); let a;
+    const boost = trick(); if (boost < 0) return; try { a = await ask({ do: 'move', start: l.start, moves: l.moves, rating: Math.min(2000, (l.r || S.rating) + boost), style: l.style }); } catch (x) { busy = false; say('The partner lost his place. Tap Chess gym, then Back to the board.'); return; }
     await new Promise((ok) => setTimeout(ok, Math.max(0, 650 - (Date.now() - t)))); busy = false; if (e !== epoch || view !== 'play' || G.g !== g) return;
     put(a.move);
+  }
+  // What the partner's power does right now: extra strength for this move, or his one move back.
+  function trick() {
+    const { l, g } = G, mine_ = g.moves.length, own = Math.floor((mine_ + (l.side ? 1 : 0)) / 2) + (l.side ? 0 : 0); if (!l.power || l.drill) return 0; const V = [0, 1, 3, 3, 5, 9, 0]; let up = 0; for (let s = 0; s < 120; s++) { if (s & 0x88) { s += 7; continue; } const p = g.bd[s]; if (p) up += (p >> 3 === l.side ? 1 : -1) * V[p & 7]; }
+    if (l.power === 'fast') return own < 8 ? 350 : 0;
+    if (l.power === 'lock') { if (!l.used && up >= 3) { l.used = own + 5; save(); say(l.name + ' is locked in. Next five moves, watch out.'); } return l.used && own < l.used ? 400 : 0; }
+    if (l.power === 'back' && !l.used && mine_ >= 4) { const a = C.capt(g.moves[mine_ - 1]), b = C.capt(g.moves[mine_ - 2]); if (a && V[a & 7] >= 3 && !(b && V[b & 7] >= V[a & 7])) { l.used = 1; for (let i = 0; i < 2; i++) { g.back(); l.moves.pop(); } l.again = true; busy = false; save(); B.show(g, {}); bars(); G.told = l.name + ' used Comeback and took that move back.'; toast(l.name + ' used Comeback'); turn(); return -1; } }
+    return l.again ? (l.again = false, 400) : 0;
   }
   function put(u, quick) { const { l, g } = G, m = g.play(u); if (!m) return; l.moves.push(C.uci(m)); if (!l.drill) save(); B.show(g, { last: [C.from(m), C.to(m)] }, m, quick); bars(); G.hintAt = null; turn(); }
   function mine(m, quick) { if (busy) return; put(C.uci(m), quick); }
@@ -148,14 +166,15 @@ const ChessGym = (() => {
     else { B.mark({ hint: [C.sqFrom(G.hintAt.move), C.sqFrom(G.hintAt.move.slice(2))] }); say(G.hintAt.text || 'That is the move I like here.'); }
   }
   function takeBack() {
-    const { l, g } = G; if (busy) return; const go = () => { for (let i = 0; i < 2 && l.moves.length; i++) { g.back(); l.moves.pop(); } l.backs++; if (!l.drill) save(); show('play'); };
-    if (l.drill) go(); else UI.ask('Take that move back?', 'You get one a game. You still earn XP, but this game will not change your rating.', 'Take it back', go);
+    const { l, g } = G; if (busy) return; const go = () => { for (let i = 0; i < (l.duo ? 1 : 2) && l.moves.length; i++) { g.back(); l.moves.pop(); } l.backs++; if (!l.drill) save(); show('play'); };
+    if (l.drill) go(); else if (l.duo) UI.ask('Take that move back?', 'Only if you both say yes.', 'We both say yes', go); else UI.ask('Take that move back?', 'You get one a game. You still earn XP, but this game will not change your rating.', 'Take it back', go);
   }
 
   const PER = 3; // only the first three games and reviews a day pay
   function finish(r) {
     const { l } = G; if (G.done) return; G.done = true; const res = r.winner === null ? 0.5 : r.winner === l.side ? 1 : 0; G.res = res; G.why = r.why;
     if (l.drill) { G.drillOver = true; show('over'); return; }
+    if (l.duo) { dadDone(l, res, r); return; }
     let d = 0; const before = S.rating;
     if (!l.backs && l.moves.length > 5) { const E = 1 / (1 + Math.pow(10, (l.r - S.rating) / 400)); d = Math.round((S.games < 20 ? 32 : 24) * (res - E)); S.rating = Math.max(150, S.rating + d); d = S.rating - before; }
     S.games++; if (res === 1) S.wins++; const pays = []; const first = l.id && res === 1 && !S.beat[l.id] && !l.backs; if (first) S.beat[l.id] = 1;
@@ -167,7 +186,13 @@ const ChessGym = (() => {
     const rec = { at: Date.now(), id: l.id, name: l.name, r: l.r, res, why: r.why, d, side: l.side, start: l.start, moves: l.moves.join(' ') }; S.log.push(rec); if (S.log.length > 60) S.log.shift();
     S.live = null; save(); Object.assign(G, { rec, pays, d, first }); setTimeout(() => show('over'), 900);
   }
+  function dadDone(l, res, r) { // no rating here, just the score between the two of them
+    const d = S.duo || (S.duo = { me: 0, dad: 0, draw: 0, n: 0 }), full = l.moves.length >= 20 || /mate/i.test(r.why), pays = []; d.n++; d[res === 1 ? 'me' : res ? 'draw' : 'dad']++;
+    if (!full) pays.push('That one was too short to count for today. Play one all the way.'); else { if (!api.count('chessday')) { const t = api.task('t-chess'); api.award({ kind: 'task', taskId: 't-chess', sub: 'chessday', name: res === 1 ? 'Chess: beat Dad' : res ? 'Chess: draw with Dad' : 'Chess: went the distance with Dad', stat: 'mind' }); pays.push('Chess is done for today. +' + (t ? t.xp : 20) + ' XP' + (t && t.purse ? ' and +' + t.purse + ' purse' : '')); } if (!api.count('duo')) { api.award({ kind: 'bonus', sub: 'duo', name: 'Played Dad', stat: 'mind', xp: 10, purse: 0 }); pays.push('+10 XP for playing Dad'); } api.dadPlayed(); }
+    const rec = { at: Date.now(), id: 'dad', name: 'Dad', r: S.rating, res, why: r.why, d: 0, side: l.side, start: l.start, moves: l.moves.join(' ') }; S.log.push(rec); if (S.log.length > 60) S.log.shift(); S.live = null; save(); Object.assign(G, { rec, pays, d: 0, first: false }); setTimeout(() => show('over'), 900);
+  }
   function over() {
+    if (G.l.duo) return [head(G.res === 1 ? 'You beat Dad' : G.res ? 'Draw' : 'Dad got this one', 'By ' + G.why), el('div', { class: 'panel stack' }, el('p', { class: 'big', text: 'You ' + S.duo.me + ', Dad ' + S.duo.dad + (S.duo.draw ? ', draws ' + S.duo.draw : '') }), G.pays.map((p) => el('p', { text: p })), btn('Rematch', startDad, 'red'), btn('Watch the tape', () => show('tape'), 'ghost'), btn('Chess gym', () => show('home'), 'ghost')), still(G.g.fen(), G.l.side === 1)];
     const t = G.res === 1 ? 'You won' : G.res ? 'Draw' : 'He got you this time';
     if (G.drillOver) return [head('Practice over'), el('div', { class: 'panel stack' }, el('p', { class: 'big', text: t + '.' }), el('p', { text: 'By ' + G.why + '.' }), btn('Back to the coach', () => { G = { rec: G.l.from }; show('tape'); }), btn('Chess gym', () => show('home'), 'ghost'))];
     return [head(t, 'By ' + G.why), el('div', { class: 'panel stack' }, G.first ? el('p', { class: 'big win', text: 'First time beating ' + G.l.name + '.' }) : null, el('p', { class: 'big', text: 'Gym rating ' + S.rating + (G.d ? ' (' + (G.d > 0 ? '+' : '') + G.d + ')' : '') }), G.l.backs ? el('p', { class: 'note', text: 'You took a move back, so the rating stayed put.' }) : null, G.pays.map((p) => el('p', { text: p })), btn('Watch the tape', () => show('tape'), 'red'), el('p', { class: 'note', text: 'The coach finds the one or two moves that mattered most.' }), btn('Chess gym', () => show('home'), 'ghost')), still(G.g.fen(), G.l.side === 1)];
@@ -223,5 +248,5 @@ const ChessGym = (() => {
       }, after)];
   }
 
-  return { mount(r, a) { root = r; api = a; S = Object.assign(fresh(), a.load() || {}); view = 'home'; draw(); }, refresh: draw, get state() { return S; }, PARTNERS };
+  return { POWERS, mount(r, a) { root = r; api = a; S = Object.assign(fresh(), a.load() || {}); view = 'home'; draw(); }, refresh: draw, get state() { return S; }, PARTNERS };
 })();

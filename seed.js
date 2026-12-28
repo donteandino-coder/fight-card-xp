@@ -13,7 +13,7 @@ const SEED = {
    "prize": ""
   },
   "bookPrize": "",
-  "rev": 2,
+  "rev": 3,
   "schoolTo": "2027-06-28",
   "dailyFrom": "",
   "work": {

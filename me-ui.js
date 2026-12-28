@@ -68,8 +68,8 @@ const FighterRoom = (() => {
     const again = () => { const y = scrollY; draw(s); scrollTo(0, y); }, part = (t, ...k) => el('div', null, el('div', { class: 'grp', text: t }), k);
     const T = [['who', 'Who'], ['look', 'Gear'], ['gym', 'My gym'], ['say', 'Name']], body = {
       who: () => [part('Who is your fighter?', words('type', F.OPT.type)), d.type === 'kid' ? [part('Skin', dots('skin', F.OPT.skin, 'Skin')), part('Hair', words('hair', F.OPT.hair)), d.hair === 'none' ? null : part('Hair color', dots('hairColor', F.OPT.hairColor, 'Hair color'))] : part('Color', dots('coat', F.OPT.coat, 'Color')), part('Face', words('face', F.OPT.face))],
-      look: () => [part('Gloves', dots('glove', A().GLOVES, 'Gloves')), part('Trunks', dots('trunks', F.OPT.trunks, 'Trunks')), el('p', { class: 'note', text: 'More gear is in your locker. You earn it.' })],
-      gym: () => [part('Wall color', dots('wall', F.OPT.wall, 'Wall')), part('Your logo', el('p', { class: 'note', text: 'Draw it with your finger. It goes on your shirt, and on your poster when you earn one.' }), pad(paint))],
+      look: () => [part('Gloves', dots('glove', A().GLOVES, 'Gloves')), part('Shirt', dots('top', F.OPT.top, 'Shirt')), part('Trunks', dots('trunks', F.OPT.trunks, 'Trunks')), part('On your chest', words('emblem', F.OPT.emblem.concat(F.WON.emblem.filter(([k]) => (S().fighter.won || {})[k])))), el('p', { class: 'note', text: 'More gear is in your locker. You earn it.' })],
+      gym: () => [part('What is in it', words('item', [['', 'Nothing']].concat(F.ITEMS, F.WON.item.filter(([k]) => (S().fighter.won || {})[k])))), part('Wall color', dots('wall', F.OPT.wall, 'Wall')), part('Your logo', el('p', { class: 'note', text: 'Draw it with your finger. It goes on your shirt, and on your poster when you earn one.' }), pad(paint))],
       say: () => [text('name', 'Ring name. Not your real name.', 'The Professor', 18), text('line', 'What does your fighter say before a fight?', 'Read. Train. Repeat.', 60), text('punch', 'Name your special punch', 'The Checkmate', 18)],
     };
     const i = T.findIndex((x) => x[0] === tab), last = i === T.length - 1;
@@ -77,7 +77,7 @@ const FighterRoom = (() => {
       el('div', { class: 'row-btns three' }, last ? null : btn('Next', () => { tab = T[i + 1][0]; again(); }, made() ? 'ghost' : 'red'), last || made() ? btn('Save my fighter', keep, 'red') : null)];
   }
   function keep() {
-    const d = draft; if (!(d.name || '').trim()) { tab = 'say'; draw(S().sum); toast('Give your fighter a ring name'); return; } const first = !made(), v = { made: S().fighter.made || Date.now() }; for (const k of ['type', 'skin', 'coat', 'hair', 'hairColor', 'face', 'trunks', 'wall', 'line', 'punch', 'patch']) v[k] = typeof d[k] === 'string' ? d[k].trim() : F.BASE[k]; if (!S().fighter.seen) v.seen = stages(S().sum);
+    const d = draft; if (!(d.name || '').trim()) { tab = 'say'; draw(S().sum); toast('Give your fighter a ring name'); return; } const first = !made(), v = { made: S().fighter.made || Date.now() }; for (const k of ['type', 'skin', 'coat', 'hair', 'hairColor', 'face', 'trunks', 'wall', 'line', 'punch', 'patch', 'top', 'emblem', 'item']) v[k] = typeof d[k] === 'string' ? d[k].trim() : F.BASE[k]; if (!S().fighter.seen) v.seen = stages(S().sum);
     S().fighter = A().deep(S().fighter, v); save(v); S().db.doc('config/main').merge({ name: d.name.trim().slice(0, 18), glove: d.glove }).catch(A().fail); S().config = Object.assign({}, S().config, { name: d.name.trim().slice(0, 18), glove: d.glove }); draft = null; tab = 'who'; if (first) { A().award({ kind: 'idea', sub: 'design', name: 'Designed his fighter', stat: 'mind', xp: 10, purse: 0 }); toast('+10 XP. Now build the rest of the app.'); } else toast('Saved'); show('home');
   }
   // A small drawing pad. The logo is saved as a tiny picture on this phone.

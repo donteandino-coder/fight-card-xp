@@ -1,0 +1,38 @@
+name: FightCard
+options:
+  bundleIdPrefix: com.donteandino
+  deploymentTarget: { iOS: "16.4" }
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    TARGETED_DEVICE_FAMILY: "1"
+    ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    CODE_SIGN_STYLE: Automatic
+targets:
+  FightCard:
+    type: application
+    platform: iOS
+    sources:
+      - App.swift
+      - Phone.swift
+      - Assets.xcassets
+      - { path: www, type: folder, buildPhase: resources }
+      - { path: bridge.js, buildPhase: resources }
+      - { path: selftest.js, buildPhase: resources }
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.donteandino.fightcardxp
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: Fight Card
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        UILaunchScreen: { UIColorName: Ring }
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        ITSAppUsesNonExemptEncryption: false
+        NSLocationWhenInUseUsageDescription: "Used only when you tap Check in, to see that you are at home, school or the gym."
+        NSMicrophoneUsageDescription: "Used only when you tap Talk, so the app can hear your Spanish."
+        NSSpeechRecognitionUsageDescription: "Turns what you say in Spanish into words, so the app can tell you how you did."

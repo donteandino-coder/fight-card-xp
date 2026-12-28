@@ -1,0 +1,22 @@
+name: Send to TestFlight
+# Only when the owner presses the button. Never on a push or a pull request, so nobody else can use the keys.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: { group: testflight, cancel-in-progress: false }
+jobs:
+  send:
+    if: github.ref == 'refs/heads/main'
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sign and send
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          BUILD: ${{ github.run_number }}
+        run: bash ios/release.sh

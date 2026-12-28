@@ -13,7 +13,10 @@ const FIGHTER = (() => {
     trunks: ['#BF2018', '#1B4B9C', '#1C6E37', '#6B2D8C', '#E06A00', '#17130C'],
     wall: ['#31557F', '#7A2E2A', '#2D5B45', '#4B3A6B', '#6B5A3E'],
   };
-  const BASE = { type: 'kid', skin: '#A0673E', coat: '#2F8F5B', hair: 'fade', hairColor: '#17130C', face: 'ready', trunks: '#1B4B9C', wall: '#31557F', line: '', punch: '', patch: '', wear: {} };
+  const ITEMS = [['dog', 'A dog'], ['speaker', 'Big speakers'], ['arcade', 'Arcade machine'], ['hoop', 'Basketball hoop'], ['snacks', 'Snack machine'], ['tank', 'Fish tank'], ['neon', 'Neon sign'], ['couch', 'A couch']];
+  const POWER = [['fire', 'Fire'], ['ice', 'Ice'], ['bolt', 'Lightning'], ['shadow', 'Shadow'], ['water', 'Water'], ['star', 'Star power']];
+  const xml = (t) => String(t || '').replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
+  const BASE = { type: 'kid', skin: '#A0673E', coat: '#2F8F5B', hair: 'fade', hairColor: '#17130C', face: 'ready', trunks: '#1B4B9C', wall: '#31557F', line: '', punch: '', patch: '', item: '', power: '', words: '', wear: {} };
   // XP in each stat where a new stage starts. Reading pays the most XP, so its steps are further apart. The first one comes in days, the last in about three months.
   const STEPS = { body: [0, 100, 320, 900, 2000], mind: [0, 150, 900, 3000, 7000], discipline: [0, 80, 350, 1100, 2400], home: [0, 50, 200, 600, 1400] };
   // What each stage gives. Index 0 is day one.
@@ -71,6 +74,27 @@ const FIGHTER = (() => {
     if (st.body > 1 && st.body < 3) g.push(`<path d="M318 88q-14 40 2 52 16-12 6-52" fill="none" stroke="${CREAM}" stroke-width="3"/><circle cx="321" cy="86" r="4" fill="${INK}"/>`);
     if (st.body > 2) g.push(`<g class="bag"><path d="M302 0v52" stroke="${INK}" stroke-width="3" stroke-dasharray="5 3"/><rect x="284" y="50" width="36" height="92" rx="13" fill="${RED}" stroke="${INK}" stroke-width="3"/><path d="M285 72h34M285 120h34" stroke="${INK}" stroke-width="2"/><path d="M292 60v72" stroke="#fff" stroke-width="3" opacity=".35"/></g>`);
     return g.join('');
+  }
+
+  // The thing he put in the gym. Sits on the floor to the right of the fighter.
+  function thing(id) {
+    const o = `stroke="${INK}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"`, R = (x, y, w, h, f, r) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r || 0}" fill="${f}" ${o}/>`;
+    return { dog: `<g transform="translate(238 164)"><path d="M12 40q-4-24 14-24h18q12 2 10 24z" fill="#C68A5A" ${o}/><path d="M54 24q12-4 10-16" fill="none" stroke="${INK}" stroke-width="7" stroke-linecap="round"/><path d="M54 24q12-4 10-16" fill="none" stroke="#C68A5A" stroke-width="3" stroke-linecap="round"/><path d="M14 40h10v8h-13zM42 40h10v8h-13z" fill="#C68A5A" ${o}/><circle cx="16" cy="12" r="14" fill="#C68A5A" ${o}/><path d="M6 2q-10 2-8 18 8 0 10-10zM26 2q10 2 8 18-8 0-10-10z" fill="#74462A" ${o}/><circle cx="11" cy="10" r="2" fill="${INK}"/><circle cx="21" cy="10" r="2" fill="${INK}"/><ellipse cx="16" cy="16" rx="4" ry="3" fill="${INK}"/><path d="M14 21q2 7 5 0z" fill="${RED}"/><path d="M8 26h18" stroke="${RED}" stroke-width="5"/><circle cx="17" cy="30" r="3" fill="${GOLD}" stroke="${INK}"/></g>`,
+      speaker: R(238, 142, 30, 70, '#2F2F3A', 3) + R(272, 142, 30, 70, '#2F2F3A', 3) + [253, 287].map((x) => `<circle cx="${x}" cy="160" r="8" fill="#8C939E" ${o}/><circle cx="${x}" cy="189" r="12" fill="#8C939E" ${o}/><circle cx="${x}" cy="189" r="4" fill="${INK}"/>`).join('') + `<path d="M262 134v-12l10-3v12M262 134a4 3 0 1 1-1-3M272 131a4 3 0 1 1-1-3" fill="none" stroke="${GOLD}" stroke-width="3"/>`,
+      arcade: `<path d="M240 212v-74l8-14h30l6 14-6 26 6 8v40z" fill="#6B2D8C" ${o}/>` + R(246, 138, 32, 24, '#17232E', 2) + `<path d="M252 156l5-9 5 6 5-10 5 13" fill="none" stroke="#7CF0FF" stroke-width="2.5"/><path d="M244 172h38l-4-8h-32z" fill="${GOLD}" ${o}/><circle cx="255" cy="168" r="2.5" fill="${RED}"/><circle cx="265" cy="168" r="2.5" fill="#1B4B9C"/><text x="262" y="134" text-anchor="middle" font-family="Anton,Impact,sans-serif" font-size="9" fill="${GOLD}">PLAY</text>`,
+      hoop: `<path d="M272 214v-92" stroke="${INK}" stroke-width="7"/><path d="M272 214v-92" stroke="#8C939E" stroke-width="3"/>` + R(248, 92, 48, 34, CREAM, 2) + `<rect x="263" y="103" width="18" height="13" fill="none" stroke="${RED}" stroke-width="2.5"/><path d="M260 122h24l-5 16h-14z" fill="none" stroke="#fff" stroke-width="2"/><path d="M258 121h28" stroke="${RED}" stroke-width="5"/><circle cx="246" cy="203" r="10" fill="#E06A00" ${o}/><path d="M236 203h20M246 193v20" stroke="${INK}" stroke-width="1.5"/>`,
+      snacks: R(240, 128, 46, 85, RED, 3) + R(245, 134, 25, 52, '#17232E', 2) + [0, 1, 2].map((r) => [0, 1, 2].map((c) => `<rect x="${248 + c * 7.2}" y="${138 + r * 16}" width="5" height="9" rx="1" fill="${[GOLD, '#6E93C8', '#2F8F5B', '#E06A00'][(r + c) % 4]}"/>`).join('')).join('') + R(274, 140, 7, 14, CREAM) + R(247, 194, 32, 11, INK, 2),
+      tank: R(236, 184, 70, 28, '#8A5A2B', 2) + R(236, 144, 70, 40, '#8FD3F0', 3) + `<path d="M246 184q-4-12 2-20M292 184q5-10 0-16" fill="none" stroke="#2F8F5B" stroke-width="4"/><path d="M258 162q9-9 18 0-9 9-18 0zl-7-5v10z" fill="#E06A00" ${o}/><path d="M280 174q6-6 12 0-6 6-12 0zl-5-4v8z" fill="${GOLD}" stroke="${INK}" stroke-width="2"/><circle cx="282" cy="154" r="2" fill="#fff"/><circle cx="286" cy="149" r="1.5" fill="#fff"/>`,
+      neon: `<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M243 84h50v26h-50z" stroke="#FF5CA8" stroke-width="7" opacity=".3"/><path d="M243 84h50v26h-50z" stroke="#FF5CA8" stroke-width="3"/></g><text x="268" y="103" text-anchor="middle" font-family="Anton,Impact,sans-serif" font-size="16" fill="#7CF0FF">CHAMP</text>`,
+      couch: `<path d="M240 184q0-16 14-16h40q14 0 14 16v22h-68z" fill="#1C6E37" ${o}/>` + R(234, 180, 14, 28, '#2F8F5B', 6) + R(300, 180, 14, 28, '#2F8F5B', 6) + R(248, 188, 26, 14, '#2F8F5B', 3) + R(274, 188, 26, 14, '#2F8F5B', 3) + `<path d="M242 208v5M306 208v5" stroke="${INK}" stroke-width="4"/>` }[id] || '';
+  }
+  // His own words, painted along the ring apron.
+  function apron(t) { const w = xml(t).toUpperCase(), n = String(t).length, z = Math.min(13, 560 / Math.max(1, n)); return `<rect y="214" width="360" height="16" fill="${RED}"/><path d="M0 214h360" stroke="${INK}" stroke-width="3"/><text x="180" y="${f1(222.6 + z * .34)}" text-anchor="middle" font-family="Anton,Impact,sans-serif" font-size="${f1(z)}" letter-spacing=".6" fill="${CREAM}">${w}</text>`; }
+  const AURA = { fire: ['#E06A00', GOLD], ice: ['#7CD6F0', '#fff'], bolt: [GOLD, '#fff'], shadow: ['#3A2A55', '#8A5BB5'], water: ['#1B6FC2', '#8FD3F0'], star: [GOLD, RED] };
+  function burst(id, x, y, k) {
+    const [a, b] = AURA[id] || [GOLD, RED], r = 10 + 26 * k, op = f1(1 - k * k), st = `stroke="${INK}" stroke-width="2" stroke-linejoin="round"`; let g = '';
+    for (let i = 0; i < 8; i++) { const t = i * Math.PI / 4 + .3, px = f1(x + Math.cos(t) * r), py = f1(y + Math.sin(t) * r * .9); g += id === 'star' ? star(+px, +py, 8, i % 2 ? a : b) : id === 'bolt' ? `<path d="M${px} ${py}l6-9-1 6 6-1-9 12 2-8z" fill="${a}" ${st}/>` : id === 'fire' ? `<path d="M${px} ${py}q-8-6 0-17 1 6 5 5 5 9-5 12z" fill="${i % 2 ? a : b}" ${st}/>` : id === 'ice' ? `<path d="M${px} ${f1(+py - 9)}l5 9-5 9-5-9z" fill="${i % 2 ? a : b}" ${st}/>` : `<circle cx="${px}" cy="${py}" r="${i % 2 ? 7 : 4.5}" fill="${i % 2 ? a : b}" ${st}/>`; }
+    return `<g opacity="${op}"><circle cx="${x}" cy="${y}" r="${f1(r * .6)}" fill="${b}" opacity=".6"/>${g}</g>`;
   }
 
   /* ---------- the fighter ---------- */
@@ -140,21 +164,21 @@ const FIGHTER = (() => {
   // The whole picture. o: { rank, books, bare: just the fighter }
   function draw(cfg, st, o) {
     const c = Object.assign({}, BASE, cfg), opt = o || {}, box = opt.bare ? '112 4 140 220' : opt.head ? '138 8 98 98' : '0 0 360 230';
-    return `<svg viewBox="${box}" class="fighter" role="img" aria-label="${opt.label || 'Your fighter'}">${opt.bare || opt.head ? '' : room(c, st, opt)}${man(c, st, opt)}</svg>`;
+    return `<svg viewBox="${box}" class="fighter" role="img" aria-label="${opt.label || 'Your fighter'}">${opt.bare || opt.head ? '' : room(c, st, opt) + thing(c.item)}${man(c, st, opt)}${opt.bare || opt.head ? '' : (c.words ? apron(c.words) : '') + '<g class="fx"></g>'}</svg>`;
   }
 
   /* ---------- punching ---------- */
   const TO = { jab: ['a', [248, 84], [282, 88]], cross: ['b', [215, 80], [280, 92]], hook: ['a', [262, 52], [280, 86]], upper: ['b', [214, 142], [264, 58]] };
   function punch(svg, cfg, st, done) {
-    const c = Object.assign({}, BASE, cfg), k = skinOf(c), L = COMBO[st.body], A = svg.querySelector('.arms'), lean = svg.querySelector('.lean'), bag = svg.querySelector('.bag'), MS = [300, 250, 225, 205, 170][st.body]; let t0 = 0, last = -1;
+    const c = Object.assign({}, BASE, cfg), k = skinOf(c), L = COMBO[st.body], A = svg.querySelector('.arms'), lean = svg.querySelector('.lean'), bag = svg.querySelector('.bag'), fx = svg.querySelector('.fx'), MS = [300, 250, 225, 205, 170][st.body]; let t0 = 0;
     if (svg.dataset.busy) return 0; svg.dataset.busy = '1'; if (matchMedia('(prefers-reduced-motion:reduce)').matches) { delete svg.dataset.busy; if (done) done(); return L.length; }
     const step = (now) => {
       t0 = t0 || now; const e = now - t0, i = Math.floor(e / MS);
-      if (i >= L.length) { A.innerHTML = arms(c, k, st, { a: REST.a, b: REST.b, front: 'a' }); lean.removeAttribute('transform'); if (bag) bag.removeAttribute('transform'); delete svg.dataset.busy; if (done) done(); return; }
+      if (i >= L.length) { A.innerHTML = arms(c, k, st, { a: REST.a, b: REST.b, front: 'a' }); lean.removeAttribute('transform'); if (bag) bag.removeAttribute('transform'); if (fx) fx.innerHTML = ''; delete svg.dataset.busy; if (done) done(); return; }
       const [h, m, z] = TO[L[i]], u = (e % MS) / MS, q = u < .42 ? 1 - Math.pow(1 - u / .42, 3) : 1 - (u - .42) / .58, s = REST[h], n = 1 - q, at = [0, 1].map((j) => n * n * s[j] + 2 * n * q * m[j] + q * q * z[j]);
-      const p = { a: REST.a, b: REST.b, front: h }; p[h] = at; A.innerHTML = arms(c, k, st, p); lean.setAttribute('transform', `translate(${f1(q * 6)} 0) rotate(${f1(q * 2)} 181 212)`); if (bag) bag.setAttribute('transform', `rotate(${f1(-Math.sin(Math.min(1, Math.max(0, u - .3) * 1.7) * Math.PI) * (5 + i))} 302 0)`); if (i !== last) last = i; requestAnimationFrame(step);
+      const p = { a: REST.a, b: REST.b, front: h }; p[h] = at; A.innerHTML = arms(c, k, st, p); lean.setAttribute('transform', `translate(${f1(q * 6)} 0) rotate(${f1(q * 2)} 181 212)`); if (bag) bag.setAttribute('transform', `rotate(${f1(-Math.sin(Math.min(1, Math.max(0, u - .3) * 1.7) * Math.PI) * (5 + i))} 302 0)`); if (fx) fx.innerHTML = c.power && i === L.length - 1 && u > .3 ? burst(c.power, z[0] + 6, z[1], Math.min(1, (u - .3) / .7)) : ''; requestAnimationFrame(step);
     }; requestAnimationFrame(step); return L.length;
   }
-  return { OPT, BASE, STEPS, GIVES, GEAR, COMBO, stage, draw, punch, safePatch };
+  return { OPT, ITEMS, POWER, BASE, STEPS, GIVES, GEAR, COMBO, stage, draw, punch, safePatch };
 })();
 if (typeof module !== 'undefined') module.exports = FIGHTER;

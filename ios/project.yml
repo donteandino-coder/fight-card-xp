@@ -18,6 +18,7 @@ targets:
       - App.swift
       - Phone.swift
       - Assets.xcassets
+      - { path: PrivacyInfo.xcprivacy, buildPhase: resources }
       - { path: www, type: folder, buildPhase: resources }
       - { path: bridge.js, buildPhase: resources }
       - { path: selftest.js, buildPhase: resources }

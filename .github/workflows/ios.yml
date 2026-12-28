@@ -1,0 +1,25 @@
+name: iPhone app
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["ios/**", ".github/workflows/ios.yml"]
+permissions:
+  contents: write
+concurrency: { group: ios, cancel-in-progress: true }
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build, run and test on a pretend iPhone
+        run: bash ios/build.sh
+      - name: Put the pictures and results on their own branch
+        if: always()
+        run: |
+          cd ios && mkdir -p out && cp -r out /tmp/out && cd /tmp/out
+          tail -c 60000 build.log > build-end.txt 2>/dev/null || true; rm -f build.log
+          git init -q -b ios-results && git add -A
+          git -c user.name=build -c user.email=build@users.noreply.github.com commit -qm "Build ${{ github.run_number }}" --allow-empty
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ios-results

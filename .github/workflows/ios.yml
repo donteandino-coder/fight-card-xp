@@ -9,8 +9,14 @@ permissions:
 concurrency: { group: ios, cancel-in-progress: true }
 jobs:
   build:
-    # The newer Macs have a long line. The Intel ones run the same Xcode and the same pretend iPhone.
-    runs-on: macos-26-intel
+    # Two kinds of Mac at once. The newer one is fast but can have a long line. Whichever finishes is good enough.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { mac: macos-26, tag: ios-results }
+          - { mac: macos-26-intel, tag: ios-results-intel }
+    runs-on: ${{ matrix.mac }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -21,6 +27,6 @@ jobs:
         run: |
           cd ios && mkdir -p out && cp -r out /tmp/out && cd /tmp/out
           tail -c 60000 build.log > build-end.txt 2>/dev/null || true; rm -f build.log
-          git init -q -b ios-results && git add -A
+          git init -q -b ${{ matrix.tag }} && git add -A
           git -c user.name=build -c user.email=build@users.noreply.github.com commit -qm "Build ${{ github.run_number }}" --allow-empty
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ios-results
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ${{ matrix.tag }}

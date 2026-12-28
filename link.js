@@ -92,7 +92,7 @@ const LINK = (() => {
   }
   async function look() { // is there a card in the family account yet, and how far along is it?
     let r; try { r = await fetch(url('d')); } catch (e) { throw oops('offline'); } if (!r.ok) throw oops(r.status === 401 || r.status === 403 ? 'denied' : 'offline'); const v = thaw((await r.json()) || {}); if (!v.config || !v.config.main) return null; let xp = 0, last = '';
-    for (const [k, d] of Object.entries(v.days || {})) { if (Object.keys(d.entries || {}).length && k > last) last = k; for (const e of Object.values(d.entries || {})) if (e && e.status === 'approved' && e.kind !== 'redeem') xp += Number(e.xp) || 0; } return { xp, last };
+    for (const [k, d] of Object.entries(v.days || {})) { if (Object.keys(d.entries || {}).length && k > last) last = k; for (const e of Object.values(d.entries || {})) if (e && e.status === 'approved' && e.kind !== 'redeem') xp += Number(e.xp) || 0; } return { xp, last, pin: v.config.main.pin || '' };
   }
   // who: 'his' or 'dad'. use: 'phone' sends this phone's card up, 'family' takes the one already there.
   async function join(pass, who, use) {

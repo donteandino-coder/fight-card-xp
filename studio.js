@@ -64,17 +64,14 @@ const STUDIO = (() => {
   };
 
   /* ---------- talking ---------- */
-  let rec = null;
   function mic(box, note) {
-    const R = window.SpeechRecognition || window.webkitSpeechRecognition; if (!R) { note.textContent = 'To talk, tap the box, then the little microphone on the keyboard.'; return null; }
-    const b = btn('Tap and talk', () => {
-      if (rec) { rec.stop(); return; } let base = box.value.trim(), got = false; rec = new R(); rec.lang = 'en-US'; rec.interimResults = true; rec.continuous = true;
-      rec.onresult = (e) => { got = true; let t = ''; for (const r of e.results) t += r[0].transcript; box.value = (base ? base + ' ' : '') + t.trim(); box.dispatchEvent(new Event('input')); };
-      rec.onerror = (e) => { note.textContent = e.error === 'not-allowed' ? 'The microphone is off for this page. Tap the box and use the little microphone on the keyboard.' : 'Did not catch that. Try again, or use the little microphone on the keyboard.'; };
-      rec.onend = () => { rec = null; b.textContent = got ? 'Say more' : 'Tap and talk'; b.classList.remove('live'); }; try { rec.start(); b.textContent = 'Listening. Tap when done'; b.classList.add('live'); note.textContent = ''; } catch (e) { rec = null; note.textContent = 'Tap the box and use the little microphone on the keyboard.'; }
+    if (!TALK.can) { note.textContent = 'To talk, tap the box, then the little microphone on the keyboard.'; return null; }
+    const idle = (got) => { b.textContent = got ? 'Say more' : 'Tap and talk'; b.classList.remove('live'); }, b = btn('Tap and talk', () => {
+      if (b.classList.contains('live')) { TALK.stop(); return; } const base = box.value.trim(); note.textContent = ''; b.textContent = 'Listening. Tap when done'; b.classList.add('live');
+      TALK.listen({ long: true, quiet: 3500, text: (t) => { box.value = (base ? base + ' ' : '') + t; box.dispatchEvent(new Event('input')); }, end: (t) => idle(!!t || !!base), err: (m) => { note.textContent = m; } });
     }, 'ghost mic'); return b;
   }
-  const hush = () => { if (rec) { try { rec.abort(); } catch (e) { /* done */ } rec = null; } };
+  const hush = () => TALK.stop(true);
 
   /* ---------- the screen ---------- */
   let at = -1, won = ''; const did = () => S().fighter.studio || {};
@@ -116,5 +113,5 @@ const STUDIO = (() => {
         btn('Make it happen', () => { const n = name.value.trim(); if (n.length < 2) { note.textContent = 'Give them a name first.'; name.focus(); return; } const r = Math.max(200, Math.min(1900, ((S().chess || {}).rating || 500) + lvl)), id = rid('p'), sn = SN.find((x) => x[0] === style); me({ partners: { [id]: { name: n, r, style, note: (box.value.trim() || (sn ? sn[1] : 'Nobody knows how they play yet')).slice(0, 90) } } }); finish(step, n + '. ' + box.value.trim(), n + ' is on your sparring ladder. Play them in the Chess tab'); }, 'red')];
     },
   };
-  return { view, hearLook, motto, STEPS, version, left: () => STEPS.filter((s) => !did()[s.id]).length, start() { at = -1; won = ''; }, hush, mic, busy: () => !!rec };
+  return { view, hearLook, motto, STEPS, version, left: () => STEPS.filter((s) => !did()[s.id]).length, start() { at = -1; won = ''; }, hush, mic, busy: TALK.busy };
 })();

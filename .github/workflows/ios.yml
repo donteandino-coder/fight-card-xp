@@ -9,8 +9,9 @@ permissions:
 concurrency: { group: ios, cancel-in-progress: true }
 jobs:
   build:
-    runs-on: macos-26
-    timeout-minutes: 45
+    # The newer Macs have a long line. The Intel ones run the same Xcode and the same pretend iPhone.
+    runs-on: macos-26-intel
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - name: Build, run and test on a pretend iPhone

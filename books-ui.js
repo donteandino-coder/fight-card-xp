@@ -16,6 +16,8 @@ const BookRoom = (() => {
   const test = (b) => b.test || BOOKS.tests[b.id] || null;
   const isDone = (b) => !!b.done || !!prog(b.id).won;
   function current() { const L = list(), pick = api.config().book; return L.find((b) => b.id === pick && !isDone(b)) || L.find((b) => !isDone(b)) || null; }
+  // Becoming Muhammad Ali has 10 rounds instead of chapters.
+  const unit = (b) => (b.unit || 'Chapter').toLowerCase();
   const chapters = (b) => b.chapters || (test(b) || {}).chapters || 0;
   const live = () => { try { return JSON.parse(localStorage.getItem(LIVE) || 'null'); } catch (e) { return null; } };
   const setLive = (v) => { try { if (v) localStorage.setItem(LIVE, JSON.stringify(v)); else localStorage.removeItem(LIVE); } catch (e) { /* this visit only */ } };
@@ -31,8 +33,8 @@ const BookRoom = (() => {
     const p = prog(b.id), n = api.count('read'), ch = chapters(b), pct = ch ? p.ch / ch : b.pages ? p.page / b.pages : 0;
     return [head('Book room', '20 minutes, twice a day'),
       el('div', { class: 'panel stack' }, el('span', { class: 'kicker', text: 'Now reading' }), el('p', { class: 'big title', text: b.title }), el('p', { class: 'note', text: b.by + (b.to ? '. Finish by ' + api.short(b.to) + '.' : '.') }),
-        el('div', { class: 'xpbar flat' }, el('div', { class: 'track' }, el('div', { class: 'fill', style: 'width:' + Math.round(Math.min(1, pct) * 100) + '%' })), el('div', { class: 'cap' }, el('span', { text: p.page ? 'Page ' + p.page + (b.pages ? ' of ' + b.pages : '') : 'No page yet' }), el('span', { text: ch ? 'Chapter ' + p.ch + ' of ' + ch : '' }))),
-        n >= 2 ? el('p', { class: 'big win', text: 'Both rounds done today.' }) : btn(n ? 'Start round 2' : 'Read 20 minutes', () => begin(b), 'red'), el('p', { class: 'note', text: n >= 2 ? 'Read more if you want to. Tomorrow it counts again.' : 'Pays ' + pay(n).xp + ' XP and ' + pay(n).purse + ' purse' + (n ? ', and it counts toward your bonus pick.' : '. Round 2 pays ' + pay(1).xp + ' XP and ' + pay(1).purse + ' purse, plus a step toward a bonus pick.') + ' Read 20, then finish the chapter you are on.' }), el('button', { type: 'button', class: 'link', text: 'Fix my page', onclick: () => fix(b) })),
+        el('div', { class: 'xpbar flat' }, el('div', { class: 'track' }, el('div', { class: 'fill', style: 'width:' + Math.round(Math.min(1, pct) * 100) + '%' })), el('div', { class: 'cap' }, el('span', { text: p.page ? 'Page ' + p.page + (b.pages ? ' of ' + b.pages : '') : 'No page yet' }), el('span', { text: ch ? (b.unit || 'Chapter') + ' ' + p.ch + ' of ' + ch : '' }))),
+        n >= 2 ? el('p', { class: 'big win', text: 'Both rounds done today.' }) : btn(n ? 'Start round 2' : 'Read 20 minutes', () => begin(b), 'red'), el('p', { class: 'note', text: n >= 2 ? 'Read more if you want to. Tomorrow it counts again.' : 'Pays ' + pay(n).xp + ' XP and ' + pay(n).purse + ' purse' + (n ? ', and it counts toward your bonus pick.' : '. Round 2 pays ' + pay(1).xp + ' XP and ' + pay(1).purse + ' purse, plus a step toward a bonus pick.') + (b.long ? ' Read 20, then get to a good stopping spot.' : ' Read 20, then finish the chapter you are on.') }), el('button', { type: 'button', class: 'link', text: 'Fix my page', onclick: () => fix(b) })),
       api.bonus(), gates(b, p), list().filter((x) => x.id !== b.id && prog(x.id).won && prog(x.id).mission !== 'ok').map((x) => mission(x, prog(x.id), true)), mission(b, p), talk(b, p), shelf(b)];
   }
 
@@ -68,11 +70,11 @@ const BookRoom = (() => {
       el('details', { class: 'panel' }, el('summary', { text: 'Weekend skills with Dad' }), BOOKS.skills.map((x) => el('div', { class: 'shelf' }, el('div', null, el('b', { text: x.title }), el('span', { class: 'note', text: x.mission })), el('span', { class: 'note', text: x.when })))));
   }
   function fix(b) {
-    const p = prog(b.id), pg = field('Page you are on', p.page || '', 'number'), ch = chapters(b) ? pick('Last chapter you finished', chapters(b), p.ch) : null, err = el('p', { class: 'err', role: 'alert' });
+    const p = prog(b.id), pg = field('Page you are on', p.page || '', 'number'), ch = chapters(b) ? pick('Last ' + unit(b) + ' you finished', chapters(b), p.ch, b.unit) : null, err = el('p', { class: 'err', role: 'alert' });
     sheet('Fix my page', [pg.box, ch && ch.box, err], el('div', { class: 'row-btns' }, btn('Save', () => { const v = Math.round(+pg.in.value); if (!(v >= 0 && v <= (b.pages || 2000) + 40)) { err.textContent = 'That page number does not look right.'; return; } api.saveBook(b.id, { page: v, ch: ch ? +ch.in.value : p.ch }); close(); }, 'red'), btn('Cancel', close, 'ghost')));
   }
   const field = (label, value, type) => { const id = 'b' + Math.random().toString(36).slice(2, 7), i = el('input', { id, type: type === 'number' ? 'number' : 'text', inputmode: type === 'number' ? 'numeric' : null, value: String(value), autocomplete: 'off' }); return { in: i, box: el('div', { class: 'field' }, el('label', { for: id, text: label }), i) }; };
-  const pick = (label, n, v) => { const id = 'b' + Math.random().toString(36).slice(2, 7), s = el('select', { id }, el('option', { value: 0, text: 'None yet' }), Array.from({ length: n }, (_, i) => el('option', { value: i + 1, selected: i + 1 === v, text: 'Chapter ' + (i + 1) + (i + 1 === n ? ' (the end)' : '') }))); return { in: s, box: el('div', { class: 'field' }, el('label', { for: id, text: label }), s) }; };
+  const pick = (label, n, v, u, none) => { const id = 'b' + Math.random().toString(36).slice(2, 7), s = el('select', { id }, el('option', { value: 0, text: none || 'None yet' }), Array.from({ length: n }, (_, i) => el('option', { value: i + 1, selected: i + 1 === v, text: (u || 'Chapter') + ' ' + (i + 1) + (i + 1 === n ? ' (the end)' : '') }))); return { in: s, box: el('div', { class: 'field' }, el('label', { for: id, text: label }), s) }; };
   const area = (label, ph) => { const id = 'b' + Math.random().toString(36).slice(2, 7), t = el('textarea', { id, placeholder: ph || '', maxlength: 600 }), n = el('p', { class: 'note', role: 'status' }); return { in: t, box: el('div', { class: 'field' }, el('label', { for: id, class: 'plain', text: label }), TALK.can ? STUDIO.mic(t, n) : null, t, n) }; };
 
   /* ---------- a 20-minute round ---------- */
@@ -85,11 +87,11 @@ const BookRoom = (() => {
   }
   function round() {
     const l = live(), b = l && list().find((x) => x.id === l.id); if (!b) { setLive(null); return home(); }
-    const p = prog(b.id), n = chapters(b), c = el('div', { class: 'clock', role: 'timer' }), big = el('p', { class: 'big center' }), st = el('p', { class: 'status' }), done = btn('I finished the chapter', () => show('back'), 'red'), quit = btn('Stop the round', () => UI.ask('Stop now?', 'This round will not count. You can start a new one any time.', 'Stop it', () => { RING.stop(); setLive(null); show('home'); }), 'ghost'); let rung = Date.now() - l.at >= ROUND;
+    const p = prog(b.id), n = chapters(b), c = el('div', { class: 'clock', role: 'timer' }), big = el('p', { class: 'big center' }), st = el('p', { class: 'status' }), done = btn(b.long ? 'I am at a stopping spot' : 'I finished the chapter', () => show('back'), 'red'), quit = btn('Stop the round', () => UI.ask('Stop now?', 'This round will not count. You can start a new one any time.', 'Stop it', () => { RING.stop(); setLive(null); show('home'); }), 'ghost'); let rung = Date.now() - l.at >= ROUND;
     const mute = btn('Turn the bell back on', () => { RING.start(l.at, b.title); setTimeout(paint, 400); }, ''); mute.hidden = true;
     const paint = () => {
       const left = l.at + ROUND - Date.now(), over = left <= 0; c.textContent = over ? '+' + mmss(-left) : mmss(left); done.hidden = !over; mute.hidden = over || RING.playing() || Date.now() - l.at < 3000;
-      big.textContent = over ? 'Finish the chapter you are on' : 'Read'; st.textContent = over ? 'That is 20 minutes. Do not stop in the middle. Get to the end of the chapter, then tap.' : (api.config().bellOk ? 'The bell rings at 20 minutes, even with the screen locked.' : 'Leave this open and put the phone face down. The bell rings at 20 minutes.') + ' Then finish the chapter you are on.' + (n && p.ch ? ' Last one you finished: chapter ' + p.ch + '.' : '');
+      big.textContent = over ? (b.long ? 'Finish the page you are on' : 'Finish the chapter you are on') : 'Read'; st.textContent = over ? (b.long ? 'That is 20 minutes. Get to a good stopping spot, then tap.' : 'That is 20 minutes. Do not stop in the middle. Get to the end of the chapter, then tap.') : (api.config().bellOk ? 'The bell rings at 20 minutes, even with the screen locked.' : 'Leave this open and put the phone face down. The bell rings at 20 minutes.') + (b.long ? ' Then get to a good stopping spot.' : ' Then finish the chapter you are on.') + (n && p.ch ? ' Last one you finished: ' + unit(b) + ' ' + p.ch + '.' : '');
       if (over && !rung) { rung = true; if (!RING.playing()) api.bell(3); }
     };
     paint(); tick = setInterval(paint, 500);
@@ -98,11 +100,12 @@ const BookRoom = (() => {
   function question(b) { const p = prog(b.id), R = BOOKS.recall; return R[p.rounds % R.length]; }
   function back() {
     const l = live(), b = l && list().find((x) => x.id === l.id); if (!b) return home();
-    const p = prog(b.id), q = question(b), pg = field('What page are you on now?', '', 'number'), n = chapters(b), ch = n ? pick('Which chapter did you just finish?', n, 0) : null, box = el('input', { type: 'checkbox', id: 'fin' }), fin = n ? null : el('div', { class: 'field check' }, box, el('label', { for: 'fin', text: 'I finished the chapter I was on' })), a = area(q.q, q.k === 'ask' ? 'Why did...  How come...  What if...' : ''), err = el('p', { class: 'err', role: 'alert' });
+    const p = prog(b.id), q = question(b), pg = field('What page are you on now?', '', 'number'), n = chapters(b), ch = n ? pick(b.unit ? 'Which ' + unit(b) + ' in the book did you just finish?' : 'Which chapter did you just finish?', n, 0, b.unit, b.long ? 'Still in the middle of one' : '') : null, box = el('input', { type: 'checkbox', id: 'fin' }), fin = n ? null : el('div', { class: 'field check' }, box, el('label', { for: 'fin', text: 'I finished the chapter I was on' })), a = area(q.q, q.k === 'ask' ? 'Why did...  How come...  What if...' : ''), err = el('p', { class: 'err', role: 'alert' });
     pg.in.placeholder = p.page ? 'Last time: ' + p.page : '';
     const send = () => {
       const v = Math.round(+pg.in.value), t = a.in.value.trim(); if (!(v > 0)) { err.textContent = 'Put the page you are on.'; return; } if (p.page && v < p.page) { err.textContent = 'You were on page ' + p.page + ' last time. If that was wrong, use Fix my page.'; return; } if (v > (b.pages || 2000) + 40) { err.textContent = 'That is past the end of the book.'; return; }
-      if (n ? !(+ch.in.value > p.ch || p.ch >= n) : !box.checked) { err.textContent = !n || !+ch.in.value ? 'Finish the chapter you are on first. Then come back.' : 'You already finished chapter ' + p.ch + '. Get to the end of the one you are on, then come back.'; return; }
+      const mid = b.long && !+ch.in.value; if (mid && v < (p.page || 0) + 5) { err.textContent = 'You have to be at least 5 pages past where you started.'; return; }
+      if (n ? !(mid || +ch.in.value > p.ch || p.ch >= n) : !box.checked) { err.textContent = !n || !+ch.in.value ? 'Finish the ' + unit(b) + ' you are on first. Then come back.' : 'You already finished ' + unit(b) + ' ' + p.ch + '. Get to the end of the one you are on, then come back.'; return; }
       if (t.length < (q.k === 'word' ? 12 : 20)) { err.textContent = 'Say a little more. One full sentence.'; return; }
       const id = rid('n'), mins = Math.min(180, Math.round((Date.now() - l.at) / 60000)), c = ch ? Math.max(p.ch, +ch.in.value) : p.ch, set = { page: v, ch: c, rounds: p.rounds + 1, log: { [id]: { at: Date.now(), from: p.page || 0, to: v, ch: c, mins, k: q.k, q: q.q, a: t } } };
       if (q.k === 'ask') set.qs = { [id]: { at: Date.now(), q: t } };

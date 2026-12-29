@@ -28,7 +28,7 @@ targets:
     info:
       path: Info.plist
       properties:
-        CFBundleDisplayName: Fight Card
+        CFBundleDisplayName: Rook City
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         UILaunchScreen: { UIColorName: Ring }

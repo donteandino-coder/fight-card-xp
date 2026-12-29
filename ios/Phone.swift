@@ -147,7 +147,7 @@ final class Phone: NSObject, WKScriptMessageHandlerWithReply, CLLocationManagerD
     c.requestAuthorization(options: want) { ok, _ in
       guard ok else { DispatchQueue.main.async { reply(false, nil) }; return }
       let n = UNMutableNotificationContent()
-      n.title = b["title"] as? String ?? "Fight Card"; n.body = b["body"] as? String ?? ""; n.sound = .default
+      n.title = b["title"] as? String ?? "Rook City"; n.body = b["body"] as? String ?? ""; n.sound = .default
       if b["now"] as? Bool == true { n.interruptionLevel = .timeSensitive }
       let id = b["id"] as? String ?? UUID().uuidString, when: UNNotificationTrigger
       if let s = b["in"] as? Double { when = UNTimeIntervalNotificationTrigger(timeInterval: max(1, s), repeats: false) }

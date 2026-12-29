@@ -1,4 +1,4 @@
-// Fight Card XP for iPhone. The app carries its own pages, so it opens with no internet.
+// Rook City for iPhone. The app carries its own pages, so it opens with no internet.
 import UIKit
 import WebKit
 

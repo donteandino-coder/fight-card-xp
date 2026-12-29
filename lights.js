@@ -3,9 +3,13 @@ const LIGHTS = (() => {
   'use strict';
   const { $, el, btn } = UI, A = () => APP, S = () => APP.S, mins = (s) => { const [h, m] = String(s).split(':').map(Number); return h * 60 + m; };
   const rules = (c) => Object.assign({ on: true, week: '21:00', end: '23:00', open: '05:00' }, (c || {}).lights || {});
+  // Which night it is. Two in the morning still belongs to the night before. Dad can let him stay up for one night: lights.late holds that date.
+  const nightOf = (d, r) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate() - (d.getHours() * 60 + d.getMinutes() < mins(r.open) ? 1 : 0)); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
+  const upLate = () => { const r = rules(S().config); return r.late === nightOf(new Date(), r); };
+  const stayUp = () => { const r = rules(S().config), on = !upLate(); S().db.doc('config/main').merge({ lights: Object.assign({}, r, { late: on ? nightOf(new Date(), r) : '' }) }).catch(A().fail); UI.toast(on ? 'No lights out tonight' : 'Bedtime is back on'); };
   // out: should he be in bed? For how long? at: tonight's time. late: past midnight, so it still counts as last night.
   function state(d, c) {
-    const r = rules(c), now = d.getHours() * 60 + d.getMinutes(), open = mins(r.open), early = now < open, night = early ? (d.getDay() + 6) % 7 : d.getDay(), week = night > 0 && night < 6, at = week ? r.week : r.end, end = mins(at); if (!r.on) return { out: false, left: 1e9, past: 0, at, week, open: r.open };
+    const r = rules(c), now = d.getHours() * 60 + d.getMinutes(), open = mins(r.open), early = now < open, night = early ? (d.getDay() + 6) % 7 : d.getDay(), week = night > 0 && night < 6, at = week ? r.week : r.end, end = mins(at); if (!r.on || r.late === nightOf(d, r)) return { out: false, late: !!r.on, left: 1e9, past: 0, at, week, open: r.open };
     const past = (early ? now + 1440 : now) - end; return { out: past >= 0, past, left: early ? 0 : end - now, at, week, open: r.open };
   }
   // He gets to finish what he already started: a reading round, a lesson, a game. Not forever.
@@ -19,13 +23,13 @@ const LIGHTS = (() => {
     if (box.hidden) { box.hidden = false; document.body.classList.add('dark'); UI.close(); } return true;
   }
   // The heads-up on his card in the last hour.
-  function soon() { const t = state(new Date(), S().config); return t.out || t.left > 60 ? null : el('p', { class: 'waitline', text: 'Lights out at ' + A().hhmm(t.at) + '. ' + t.left + (t.left === 1 ? ' minute left.' : ' minutes left.') }); }
+  function soon() { const t = state(new Date(), S().config); if (t.late && new Date().getHours() >= 17) return el('p', { class: 'waitline', text: 'Dad said you can stay up tonight.' }); return t.out || t.left > 60 ? null : el('p', { class: 'waitline', text: 'Lights out at ' + A().hhmm(t.at) + '. ' + t.left + (t.left === 1 ? ' minute left.' : ' minutes left.') }); }
   // In the iPhone app: a heads-up ten minutes before bedtime, every night, even with the app closed.
   let told = ''; function plan() {
-    const N = window.NATIVE; if (!N || LINK.who === 'dad') return; const r = rules(S().config), k = JSON.stringify(r); if (k === told) return; told = k; try { localStorage.setItem('fightcard.alerts', '1'); } catch (e) { /* fine */ }
-    for (let d = 1; d <= 7; d++) { const id = 'bed' + d; if (!r.on) { N.unring(id); continue; } const week = d >= 2 && d <= 6, m = mins(week ? r.week : r.end) - 10; N.ring(id, { day: d, hour: Math.floor(m / 60), min: m % 60, title: 'Ten minutes to lights out', body: 'Finish up and put the phone on the charger.' }).catch(() => {}); }
+    const N = window.NATIVE; if (!N || LINK.who === 'dad') return; const r = rules(S().config), up = upLate(), k = JSON.stringify(r) + up, now = new Date().getDay() + 1; if (k === told) return; told = k; try { localStorage.setItem('fightcard.alerts', '1'); } catch (e) { /* fine */ }
+    for (let d = 1; d <= 7; d++) { const id = 'bed' + d; if (!r.on || (up && d === now)) { N.unring(id); continue; } const week = d >= 2 && d <= 6, m = mins(week ? r.week : r.end) - 10; N.ring(id, { day: d, hour: Math.floor(m / 60), min: m % 60, title: 'Ten minutes to lights out', body: 'Finish up and put the phone on the charger.' }).catch(() => {}); }
   }
   const planned = () => { try { return !!window.NATIVE && localStorage.getItem('fightcard.alerts') === '1'; } catch (e) { return false; } };
   const edit = () => { const r = rules(S().config); A().form('Lights out', [{ id: 'on', label: 'Close the app at bedtime', type: 'check', value: r.on }, { id: 'week', label: 'Monday to Friday', type: 'time', value: r.week }, { id: 'end', label: 'Saturday and Sunday', type: 'time', value: r.end }, { id: 'open', label: 'Opens in the morning', type: 'time', value: r.open }], 'Save', (v) => { const ok = (x) => /^\d\d:\d\d$/.test(x); if (!ok(v.week) || !ok(v.end) || !ok(v.open)) return 'Put in all three times.'; if (mins(v.week) < 1020 || mins(v.end) < 1020) return 'Bedtime has to be 5 PM or later.'; if (mins(v.open) > 720) return 'It has to open before noon.'; S().db.doc('config/main').merge({ lights: { on: !!v.on, week: v.week, end: v.end, open: v.open } }).catch(A().fail); }); };
-  return { state, draw, soon, edit, plan };
+  return { state, draw, soon, edit, plan, stayUp, upLate };
 })();

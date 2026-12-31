@@ -1,9 +1,9 @@
-// The places he checks in: his home, Dad's home, school and the boxing gym. Dad types the address once, from anywhere.
+// The places he checks in: Mom's home, Dad's home, school and the boxing gym. Dad types the address once, from anywhere.
 // A check-in only counts within a tenth of a mile of one of them.
 const SPOTS = (() => {
   'use strict';
   const { el, btn, toast, sheet, close } = UI, A = () => APP, FIND = 'https://geosearch.planninglabs.nyc/v2/search?size=12&text=', LIM = 0.1 * 1609.34;
-  const NAMES = { home: 'Home', home2: 'Dad\u2019s home', school: 'School', gym: 'Boxing gym' }, KEYS = Object.keys(NAMES), label = (k) => (k === 'home' ? 'His home' : NAMES[k]);
+  const NAMES = { home: 'Mom\u2019s home', home2: 'Dad\u2019s home', school: 'School', gym: 'Boxing gym' }, KEYS = Object.keys(NAMES), label = (k) => NAMES[k];
   // Going home counts at either home.
   const keys = (t) => (t.place === 'home' ? ['home', 'home2'] : [t.place]);
   // What Dad typed wins over a spot saved on the phone.

@@ -314,3 +314,6 @@ body.dark{overflow:hidden}
 body.dadphone #tabs div{grid-template-columns:repeat(4,1fr)}
 [hidden]{display:none!important}
 #lights .btn:not(.red){background:transparent;border-color:var(--stock)}
+
+.claim.gone .nm{text-decoration:line-through}.claim.gone{opacity:.6}
+.rides .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.rides .two .btn{padding:12px 6px;font-size:15px;line-height:1.2;white-space:normal}.rides>.note{margin:4px 0 -4px}

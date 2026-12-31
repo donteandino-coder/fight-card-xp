@@ -14,9 +14,10 @@ const TALK = (() => {
     'service-not-allowed': 'This phone has dictation turned off. In Settings, General, Keyboard, turn on Enable Dictation.',
     'no-speech': 'Did not hear anything. Get a little closer and try again.', network: 'No signal for listening right now. Try again, or type it.',
   };
+  const hush = () => { const s = window.speechSynthesis; speak.id = (speak.id || 0) + 1; if (s && (s.speaking || s.pending)) s.cancel(); };
   // opt: lang, quiet (ms of silence that ends it), text(t, alts), end(t, alts), err(message)
   function listen(opt) {
-    stop(true); clearTimeout(back); if (Rec) { if (window.speechSynthesis) speechSynthesis.cancel(); route('auto'); } if (!Rec) { opt.err('To talk, tap the box, then the little microphone on the keyboard.', 'none'); return null; }
+    stop(true); clearTimeout(back); if (Rec) { hush(); route('auto'); } if (!Rec) { opt.err('To talk, tap the box, then the little microphone on the keyboard.', 'none'); return null; }
     const r = new Rec(), me = { r }; let heard = '', alts = [], done = false, quiet = 0, cap = 0, bad = '';
     const finish = () => { if (done) return; done = true; micAt = Date.now(); clearTimeout(quiet); clearTimeout(cap); if (cur === me) cur = null; if (me.mute) return; if (!heard && bad) opt.err(WHY[bad] || 'Did not catch that. Try again, or use the little microphone on the keyboard.', bad); opt.end(heard, alts); };
     const wrap = () => { try { r.stop(); } catch (e) { /* already off */ } setTimeout(finish, 900); };
@@ -31,11 +32,17 @@ const TALK = (() => {
   function stop(kill) { if (cur) { if (kill) cur.kill(); else cur.stop(); } }
 
   // The phone picks its own Spanish voice from the language, that is how downloaded voices work on iPhone.
+  // An iPhone throws the voice away, with no error, unless it starts inside the tap itself. So the first try never waits.
+  // It also drops a voice that starts right after cancel(), and it can wake up paused. Each of those is handled here.
+  let last = {};
   function speak(text, lang, slow, then) {
     const s = window.speechSynthesis; if (!s || !window.SpeechSynthesisUtterance) { if (then) then(false); return false; }
-    stop(true); clearTimeout(back); const cut = s.speaking || s.pending, mic = Date.now() - micAt < 2500; if (cut) s.cancel(); if (s.paused) s.resume(); if (mic) route('auto'); route('playback'); const u = new SpeechSynthesisUtterance(text); u.lang = lang || 'es-MX'; u.rate = slow ? .6 : .9; u.volume = 1; let began = false; const id = speak.id = (speak.id || 0) + 1;
-    if (!ios) { const V = s.getVoices().filter((v) => /^es/i.test(v.lang)), v = V.find((x) => /US|MX|419/.test(x.lang)) || V[0]; if (/^es/.test(u.lang) && v) u.voice = v; }
-    let over = false; const fin = (ok) => { if (over) return; over = true; if (speak.id === id) back = setTimeout(() => { if (!s.speaking && !cur) route('auto'); }, 1200); if (then) then(ok); }; u.onstart = () => { began = true; }; u.onend = () => fin(true); u.onerror = () => fin(false); setTimeout(() => fin(began), 9000); speak.keep = u; setTimeout(() => { if (speak.id !== id || cur) return; route('playback'); s.speak(u); }, mic ? 450 : cut ? 120 : 30); return true;
+    stop(true); clearTimeout(back); const id = speak.id = (speak.id || 0) + 1, cut = s.speaking || s.pending, mic = Date.now() - micAt < 2500; let over = false, began = false, tries = 0;
+    const fin = (ok) => { if (over || speak.id !== id) return; over = true; back = setTimeout(() => { if (!s.speaking && !cur) route('auto'); }, 1200); if (then) then(ok); };
+    const make = () => { const u = new SpeechSynthesisUtterance(text); u.lang = lang || 'es-MX'; u.rate = slow ? .6 : .9; u.volume = 1; const V = s.getVoices().filter((v) => /^es/i.test(v.lang)), v = V.find((x) => /US|MX|419/.test(x.lang)) || V[0]; if (/^es/.test(u.lang) && v && (!ios || tries)) u.voice = v; const my = tries; u.onstart = () => { began = true; last = { ok: 1, tries: my, es: V.length }; }; u.onend = () => { if (my === tries) fin(began); }; u.onerror = () => { if (my === tries && began) fin(false); }; last = { ok: 0, tries: my, es: V.length }; return u; };
+    const go = () => { if (over || cur || speak.id !== id) return; route('playback'); s.speak(speak.keep = make()); try { s.resume(); } catch (e) { /* not paused */ } };
+    if (cut) { s.cancel(); setTimeout(go, 160); } else { if (mic) route('auto'); go(); }
+    setTimeout(() => { if (began || over || cur || speak.id !== id) return; tries++; s.cancel(); setTimeout(go, 200); }, 2600); setTimeout(() => fin(began), 9000); return true;
   }
-  return { listen, stop, speak, can: !!Rec, voice: !!window.speechSynthesis, busy: () => !!cur, ios };
+  return { hush, listen, stop, speak, get last() { return last; }, can: !!Rec, voice: !!window.speechSynthesis, busy: () => !!cur, ios };
 })();

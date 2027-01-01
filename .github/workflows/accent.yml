@@ -1,0 +1,31 @@
+name: Try the accents
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["acento/**", ".github/workflows/accent.yml"]
+permissions:
+  contents: write
+jobs:
+  try:
+    strategy:
+      fail-fast: false
+      matrix: { engine: [qwen, chatterbox] }
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -yqq ffmpeg sox libsndfile1
+          pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          if [ ${{ matrix.engine }} = qwen ]; then pip install -q qwen-tts; else pip install -q "setuptools<81" chatterbox-tts; fi
+          pip install -q faster-whisper soundfile
+      - run: python acento/try.py ${{ matrix.engine }}
+      - if: always()
+        run: |
+          mkdir -p /tmp/out && cd /tmp/out && for f in real-*.wav; do [ -f "$f" ] && ffmpeg -y -v error -i "$f" -b:a 96k "${f%.wav}.mp3" && rm "$f"; done; touch done
+          git init -q -b accent-${{ matrix.engine }} && git add -A
+          git -c user.name=build -c user.email=build@users.noreply.github.com commit -qm "Accent samples"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" accent-${{ matrix.engine }}

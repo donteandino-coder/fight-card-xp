@@ -1,0 +1,33 @@
+name: Record the Spanish voice
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["voz/**", ".github/workflows/voice.yml"]
+permissions:
+  contents: write
+concurrency: { group: voice, cancel-in-progress: true }
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Get the voice and the listener
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -yqq ffmpeg
+          pip install -q piper-tts==1.3.0 faster-whisper numpy
+          mkdir -p /tmp/v && cd /tmp/v
+          B=https://huggingface.co/rhasspy/piper-voices/resolve/main/es/es_MX
+          for f in claude/high/es_MX-claude-high ald/medium/es_MX-ald-medium; do for x in onnx onnx.json; do curl -fsSL --retry 4 -o "$(basename $f).$x" "$B/$f.$x"; done; done
+          curl -fsSL -o card-claude.txt "$B/claude/high/MODEL_CARD"; curl -fsSL -o card-ald.txt "$B/ald/medium/MODEL_CARD"; ls -la
+      - name: Record and listen back
+        run: python voz/make.py
+      - name: Put them on their own branch
+        run: |
+          cp /tmp/v/card-*.txt voz/out/ && cp -r voz/out /tmp/out && cd /tmp/out
+          git init -q -b voice-clips && git add -A
+          git -c user.name=build -c user.email=build@users.noreply.github.com commit -qm "Spanish voice"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" voice-clips

@@ -19,7 +19,7 @@ const APP = (() => {
   const every = function* () { for (const d of S.days.values()) for (const [id, e] of Object.entries(d.entries || {})) if (e && e.status !== 'void') yield Object.assign({ id, day: d.day }, e); };
   let audio = null;
   // A ring bell, made with two tones. The first call has to come from a tap, that is an iPhone rule.
-  function bell(n) { if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return; try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); if (!n) return; for (let i = 0; i < n; i++) for (const [f, v] of [[830, 0.25], [1244, 0.14], [2090, 0.06]]) { const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + i * 0.42; o.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0008, t + 1.3); o.connect(g).connect(audio.destination); o.start(t); o.stop(t + 1.35); } } catch (e) { /* no sound on this phone */ } }
+  function bell(n) { if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return; try { audio = VOZ.engine(); if (!n || !audio) return; for (let i = 0; i < n; i++) for (const [f, v] of [[830, 0.25], [1244, 0.14], [2090, 0.06]]) { const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + i * 0.42; o.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0008, t + 1.3); o.connect(g).connect(audio.destination); o.start(t); o.stop(t + 1.35); } } catch (e) { /* no sound on this phone */ } }
 
   /* ---------- saving ---------- */
   const put = (day, id, entry) => S.db.doc('days/' + day).merge({ day, entries: { [id]: entry } }).catch(fail);

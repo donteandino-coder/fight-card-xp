@@ -159,9 +159,14 @@ const SpanishRoom = (() => {
     return [head('Where should you start?', 'Three at a time'), el('div', { class: 'panel stack' }, el('p', { class: 'note', text: 'No points here, and no wrong answers. If you do not know it, say so. That is how it finds your spot.' }), lead(to === 'es' ? 'Say it in Spanish' : 'What does it mean?'), el('p', { class: 'sp-say', text: to === 'es' ? x[1] : x[0] }), to === 'en' ? (say(x[0]), ear(x[0])) : null, bank(x, to, (ok) => step(ok)), btn('I do not know this one', () => step(false), 'ghost'))];
   }
 
-  function sound() { // says out loud what the phone did, so a screenshot is enough to know what is wrong
-    const st = el('p', { class: 'note', role: 'status', text: 'Tap it. While it talks, press the volume up button on the side of the phone.' });
-    return el('div', { class: 'panel stack' }, el('p', { class: 'big', text: 'Sound check' }), st, btn('Test the sound', () => { st.textContent = 'Listen.'; TALK.speak('\u00a1Hola, campe\u00f3n! \u00bfMe oyes bien? Vamos a practicar espa\u00f1ol.', 'es-MX', false, (ok) => { const x = TALK.last; st.textContent = (ok ? 'The phone says it talked. If you heard nothing, turn the volume up while it talks, and check that Bluetooth is not sending it to a headset or a car.' : 'The phone would not talk. Show Dad this screen.') + ' (Code ' + (ok ? 'Y' : 'N') + x.tries + '-' + x.es + ')'; }); }, 'red'));
+  // Three ways to make the sound. He says which one he heard, and the app keeps using that one.
+  function sound() {
+    const T = '\u00a1Hola, campe\u00f3n! \u00bfMe oyes bien? Vamos a practicar espa\u00f1ol.', W = ['a', 'b', 'c']; let i = 0;
+    const st = el('p', { class: 'note', role: 'status', text: 'Turn the volume up, then tap it.' }), box = el('div', { class: 'stack' });
+    const test = () => { const w = W[i]; st.textContent = 'Listen.'; const done = (ok) => { const x = VOZ.last; st.textContent = 'Did you hear it talk?'; code.textContent = 'Way ' + (i + 1) + ' of 3. Code ' + w + (w === 'c' ? (ok ? 'Y' : 'N') + TALK.last.es : (ok ? 'Y' : 'N') + '-' + x.st + (x.why ? '-' + x.why : '')); ask(); }; TALK.hush(); TALK.stop(true); TALK.route('playback'); if (w === 'c') TALK.robot(T, 'es-MX', false, done); else VOZ.play(T, false, w).then((ok) => { if (ok !== null) done(ok); }); };
+    const code = el('p', { class: 'note' }), go = btn('Test the sound', test, 'red');
+    const ask = () => box.replaceChildren(btn('Yes, I heard it', () => { VOZ.setWay(W[i]); st.textContent = 'Good. Every Spanish word uses that one now.'; i = 0; box.replaceChildren(go); }, 'red'), btn('No', () => { if (i < 2) { i++; st.textContent = 'OK, try a different way.'; box.replaceChildren(btn('Try way ' + (i + 1), test, 'red')); } else { i = 0; st.textContent = 'Nothing worked. Check that Bluetooth is off and the volume is up, then send Dad a picture of this screen.'; box.replaceChildren(go); } }, 'ghost'), btn('Play it again', test, 'ghost'));
+    box.append(go); return el('div', { class: 'panel stack' }, el('p', { class: 'big', text: 'Sound check' }), st, box, code);
   }
 
   /* ---------- screens ---------- */
@@ -177,7 +182,7 @@ const SpanishRoom = (() => {
       el('div', { class: 'row-btns' }, btn('Go back a lesson', () => { if (d.at > 0) { const o1 = L[order()[Math.floor((d.at - 1) / 2)]]; d.at = Math.max(0, d.at - (o1 && o1.one ? 2 : 1)); d.live = null; save(); draw(); } }, 'small ghost', { disabled: !d.at }), btn('This is too easy', () => { place.s = null; view = 'place'; draw(); }, 'small ghost'))];
   }
   function play() {
-    if (!live) return home(); const c = live.Q[live.i]; if (!c) { view = 'home'; return home(); } const N = ['', 'Warm-up', 'New words', 'Say it', 'Belt fight'], tot = live.Q.length; out = el('div', null);
+    if (!live) return home(); const c = live.Q[live.i]; if (c) VOZ.load(live.Q.slice(live.i, live.i + 12).map((q) => { const x = q.id && find(q.id); return x ? x[0] : ''; }).filter(Boolean)); if (!c) { view = 'home'; return home(); } const N = ['', 'Warm-up', 'New words', 'Say it', 'Belt fight'], tot = live.Q.length; out = el('div', null);
     return [el('div', { class: 'bar' }, el('button', { type: 'button', class: 'link', text: 'Stop for now', onclick: () => { TALK.stop(true); live = null; view = 'home'; draw(); } }), el('span', { class: 'kicker', text: c.again ? 'One more try' : (c.r < 4 ? 'Round ' + c.r + ': ' : '') + N[c.r] })), el('div', { class: 'sp-track', role: 'progressbar', 'aria-label': 'Lesson', 'aria-valuemin': 0, 'aria-valuemax': tot, 'aria-valuenow': live.i }, el('i', { style: 'width:' + Math.round(live.i / tot * 100) + '%' })),
       el('div', { class: 'sp-top' }, el('div', { class: 'sp-face', 'aria-hidden': 'true', svg: api.face() })), el('div', { class: 'panel stack sp-q' }, ask(c)), out, c.id ? el('button', { type: 'button', class: 'link center_', text: 'Something is off with this one', onclick: () => { api.award({ kind: 'dispute', sub: 'span', name: 'He says a Spanish question is off', key: c.id, note: pretty(find(c.id)), stat: 'mind', xp: 0, purse: 0, status: 'pending' }); toast('Sent to Dad'); } }) : null];
   }

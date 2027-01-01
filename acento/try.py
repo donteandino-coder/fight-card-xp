@@ -44,7 +44,7 @@ for k in SETS:
             t0 = time.time()
             try: y, r = gen(t, ref, tx)
             except Exception as e: rep.append([engine, k, n, t, 'ERR ' + repr(e)[:200]]); print(rep[-1], flush=True); continue
-            dt = time.time() - t0; y = y / max(1e-4, np.abs(y).max()) * .85; sf.write('/tmp/a.wav', y, r); h = ' '.join(g.text for g in W.transcribe('/tmp/a.wav', language='es')[0]).strip()
+            dt = time.time() - t0; y = y / max(1e-4, np.abs(y).max()) * .85; z = np.interp(np.arange(0, len(y), r / 16000), np.arange(len(y)), y).astype(np.float32); h = ' '.join(g.text for g in W.transcribe(z, language='es')[0]).strip()
             rep.append([engine, k, n, s, t, h, round(dt), round(len(y) / r, 1)]); print(rep[-1], flush=True); parts += [y, np.zeros(int(r * .7), np.float32)]
         if parts: sf.write('/tmp/b.wav', np.concatenate(parts), r); subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', '/tmp/b.wav', '-b:a', '96k', f'{out}/{engine}-{k}{n}.mp3'])
 json.dump(rep, open(f'{out}/{engine}.json', 'w'), ensure_ascii=False, indent=0)

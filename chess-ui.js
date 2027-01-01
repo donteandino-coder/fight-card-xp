@@ -202,21 +202,41 @@ const ChessGym = (() => {
     const rec = { at: Date.now(), id: 'dad', name: 'Dad', r: S.rating, res, why: r.why, d: 0, side: l.side, start: l.start, moves: l.moves.join(' ') }; S.log.push(rec); if (S.log.length > 60) S.log.shift(); S.live = null; save(); Object.assign(G, { rec, pays, d: 0, first: false }); results(G);
   }
   // Show how it went, unless he already moved on to something else.
-  function results(me) { setTimeout(() => { if (G === me && (view === 'play' || view === 'home')) show('over'); }, 900); }
+  function results(me) { setTimeout(() => { if (G === me && (view === 'play' || view === 'home')) show('over'); study(); }, 900); }
   function over() {
     if (!G || !G.l) { view = 'home'; return home(); }
-    if (G.l.duo) return [head(G.res === 1 ? 'You beat Dad' : G.res ? 'Draw' : 'Dad got this one', 'By ' + G.why), el('div', { class: 'panel stack' }, el('p', { class: 'big', text: 'You ' + S.duo.me + ', Dad ' + S.duo.dad + (S.duo.draw ? ', draws ' + S.duo.draw : '') }), G.pays.map((p) => el('p', { text: p })), btn('Rematch', startDad, 'red'), btn('Watch the tape', () => show('tape'), 'ghost'), btn('Chess gym', () => show('home'), 'ghost')), still(G.g.fen(), G.l.side === 1)];
+    if (G.l.duo) return [head(G.res === 1 ? 'You beat Dad' : G.res ? 'Draw' : 'Dad got this one', 'By ' + G.why), el('div', { class: 'panel stack' }, el('p', { class: 'big', text: 'You ' + S.duo.me + ', Dad ' + S.duo.dad + (S.duo.draw ? ', draws ' + S.duo.draw : '') }), G.pays.map((p) => el('p', { text: p })), word(G.rec), btn('Rematch', startDad, 'red'), btn('Watch the tape', () => show('tape'), 'ghost'), btn('Chess gym', () => show('home'), 'ghost')), still(G.g.fen(), G.l.side === 1)];
     const t = G.res === 1 ? 'You won' : G.res ? 'Draw' : 'He got you this time';
     if (G.drillOver) return [head('Practice over'), el('div', { class: 'panel stack' }, el('p', { class: 'big', text: t + '.' }), el('p', { text: 'By ' + G.why + '.' }), btn('Back to the coach', () => { G = { rec: G.l.from }; show('tape'); }), btn('Chess gym', () => show('home'), 'ghost'))];
-    return [head(t, 'By ' + G.why), el('div', { class: 'panel stack' }, G.first ? el('p', { class: 'big win', text: 'First time beating ' + G.l.name + '.' }) : null, el('p', { class: 'big', text: 'Gym rating ' + S.rating + (G.d ? ' (' + (G.d > 0 ? '+' : '') + G.d + ')' : '') }), G.l.backs ? el('p', { class: 'note', text: 'You took a move back, so the rating stayed put.' }) : G.l.hints && G.res === 1 ? el('p', { class: 'note', text: 'You used a hint, so the rating stayed put. Win one without it and it goes up.' }) : null, G.pays.map((p) => el('p', { text: p })), G.plan ? el('p', { class: 'note', text: G.plan }) : null, btn('Watch the tape', () => show('tape'), 'red'), el('p', { class: 'note', text: 'The coach finds the one or two moves that mattered most.' }), btn('Chess gym', () => show('home'), 'ghost')), still(G.g.fen(), G.l.side === 1)];
+    return [head(t, 'By ' + G.why), el('div', { class: 'panel stack' }, G.first ? el('p', { class: 'big win', text: 'First time beating ' + G.l.name + '.' }) : null, el('p', { class: 'big', text: 'Gym rating ' + S.rating + (G.d ? ' (' + (G.d > 0 ? '+' : '') + G.d + ')' : '') }), G.l.backs ? el('p', { class: 'note', text: 'You took a move back, so the rating stayed put.' }) : G.l.hints && G.res === 1 ? el('p', { class: 'note', text: 'You used a hint, so the rating stayed put. Win one without it and it goes up.' }) : null, G.pays.map((p) => el('p', { text: p })), G.plan ? el('p', { class: 'note', text: G.plan }) : null, word(G.rec), btn('Watch the tape', () => show('tape'), 'red'), el('p', { class: 'note', text: 'The coach finds the one or two moves that mattered most.' }), btn('Chess gym', () => show('home'), 'ghost')), still(G.g.fen(), G.l.side === 1)];
   }
 
   /* ---------- the coach ---------- */
+  // Studies every finished fight by itself, newest first, on its own worker so the board never waits for it.
+  let studying = false, sw = null; const hard = new Set(); // a fight it could not read is skipped until the app is opened again
+  const mark = (r, a) => { // keep the notes and point the lessons at what really happened
+    if (!r.tape) { r.tape = { nice: a.nice, slips: a.slips, key: a.key.map((k) => ({ no: k.no, fen: k.fen, played: k.played, best: k.best, text: k.text, pt: k.playedText, bt: k.bestText, puzzle: !!k.puzzle })) }; for (const k of r.tape.key) if (k.puzzle && !S.puz.some((p) => p.fen === k.fen)) { S.puz.push({ fen: k.fen, best: k.best, text: k.text, due: dayNo() + 1, box: 0 }); if (S.puz.length > 40) S.puz.shift(); } }
+    if (!r.coach && a.rows) { r.coach = COACH.brief(COACH.study(r, a.rows)); for (const o of S.log.slice(0, -12)) if (o.coach && o.coach.length) o.coach = []; S.need = COACH.fold(S.log, S.fixed); } save();
+  };
+  const waiting_ = () => S.log.slice(-12).filter((r) => !r.coach && !hard.has(r.at) && (r.moves || '').split(' ').length >= 12);
+  function study() {
+    if (studying || !api || api.dad() || !S.rating || document.hidden || typeof Worker === 'undefined') return; const L = waiting_(), r = L[L.length - 1]; if (!r) return; studying = true; const at = r.at; let done = false;
+    const end = (ok) => { if (done) return; done = true; studying = false; try { sw.terminate(); } catch (e) { /* gone */ } sw = null; clearTimeout(t); if (!ok && !document.hidden) hard.add(at); if (ok || L.length > 1) setTimeout(study, view === 'play' ? 8000 : 600); }, t = setTimeout(() => end(false), 120000);
+    try { sw = new Worker('chess-worker.js'); } catch (e) { end(false); return; }
+    sw.onerror = () => end(false); sw.onmessage = (e) => { const d = e.data; if (d.tick !== undefined) return; const now = S.log.find((x) => x.at === at); if (!d.review || !now || !d.review.rows) { end(false); return; } try { mark(now, d.review); } catch (x) { end(false); return; } if (view === 'home' || (view === 'over' && G && G.rec && G.rec.at === at)) { if (view === 'over') G.rec = now; draw(); } end(true); };
+    sw.postMessage({ id: 1, do: 'review', start: r.start, moves: r.moves.split(' '), side: r.side });
+  }
+  addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(study, 1500); });
+  // One line after a fight: what the coach saw and what he does about it.
+  function word(r) {
+    if (!r || api.dad()) return null; const now = S.log.find((x) => x.at === r.at) || r; if (!now.coach) return typeof Worker === 'undefined' || (now.moves || '').split(' ').length < 12 ? null : el('p', { class: 'note', text: 'The coach is looking at it now.' });
+    const x = learn().asks().find((y) => now.coach.some((c) => c.id === y.id)), o = x && S.need[x.id]; return el('div', { class: 'stack coach' }, el('p', { class: 'kicker', text: 'Coach' }), el('p', { text: o ? o.t : now.tape && now.tape.nice ? now.tape.nice.text : 'Clean fight. Nothing big to fix.' }), o ? btn('Work on it: ' + x.name.toLowerCase(), () => learn().begin(x), 'ghost') : null);
+  }
   function tape() {
     const r = G.rec, back = el('div', { class: 'bar' }, el('button', { type: 'button', class: 'link', text: 'Chess gym', onclick: () => show('home') }));
     if (!r.tape) {
       const fill = el('div', { class: 'fill' }), e0 = epoch; let e = e0;
-      setTimeout(async () => { e = epoch; try { const a = await ask({ do: 'review', start: r.start, moves: r.moves ? r.moves.split(' ') : [], side: r.side }, (t) => { fill.style.width = Math.round(t * 100) + '%'; }); r.tape = { nice: a.review.nice, slips: a.review.slips, key: a.review.key.map((k) => ({ no: k.no, fen: k.fen, played: k.played, best: k.best, text: k.text, pt: k.playedText, bt: k.bestText, puzzle: !!k.puzzle })) }; for (const k of r.tape.key) if (k.puzzle && !S.puz.some((p) => p.fen === k.fen)) { S.puz.push({ fen: k.fen, best: k.best, text: k.text, due: dayNo() + 1, box: 0 }); if (S.puz.length > 40) S.puz.shift(); } save(); if (epoch === e && view === 'tape') draw(); } catch (x) { if (epoch === e && view === 'tape') root.append(el('p', { text: 'The tape would not play. Go back and try again.' })); } }, 0);
+      setTimeout(async () => { e = epoch; try { const a = await ask({ do: 'review', start: r.start, moves: r.moves ? r.moves.split(' ') : [], side: r.side }, (t) => { fill.style.width = Math.round(t * 100) + '%'; }); const now = S.log.find((x) => x.at === r.at) || r; mark(now, a.review); r.tape = now.tape; if (epoch === e && view === 'tape') draw(); } catch (x) { if (epoch === e && view === 'tape') root.append(el('p', { text: 'The tape would not play. Go back and try again.' })); } }, 0);
       return [back, head('Watching the tape', 'Against ' + r.name), el('div', { class: 'xpbar' }, el('div', { class: 'track' }, fill)), el('p', { class: 'note', text: 'The coach is going back over your moves.' })];
     }
     const t = r.tape;
@@ -302,5 +322,5 @@ const ChessGym = (() => {
   }
 
   const LONG = new Set(['play', 'puzzle', 'drill', 'safe', 'tape', 'run']);
-  return { get learn() { return learn(); }, dadLesson: (c) => learn().dad(c), POWERS, duelPay, get duelTurn() { return !!api && duelMine(); }, openDuel() { view = 'duel'; }, duelMoved() { if (view === 'duel' || (api.dad() && root)) draw(); else if (view === 'home') draw(); }, get deep() { return LONG.has(view); }, reload() { const v = api.load(); if (!v) return; const live = G && G.l && S.live === G.l; S = Object.assign(fresh(), v); if (live && view === 'play') { S.live = G.l; return; } if (!LONG.has(view)) draw(); }, mount(r, a) { root = r; api = a; S = Object.assign(fresh(), a.load() || {}); view = 'home'; draw(); }, refresh: draw, get state() { return S; }, PARTNERS };
+  return { study, get waits() { return waiting_().length; }, coachSaw: (c) => learn().seen(c), get learn() { return learn(); }, dadLesson: (c) => learn().dad(c), POWERS, duelPay, get duelTurn() { return !!api && duelMine(); }, openDuel() { view = 'duel'; }, duelMoved() { if (view === 'duel' || (api.dad() && root)) draw(); else if (view === 'home') draw(); }, get deep() { return LONG.has(view); }, reload() { const v = api.load(); if (!v) return; const live = G && G.l && S.live === G.l; S = Object.assign(fresh(), v); if (live && view === 'play') { S.live = G.l; return; } if (!LONG.has(view)) draw(); }, mount(r, a) { root = r; api = a; S = Object.assign(fresh(), a.load() || {}); view = 'home'; draw(); setTimeout(study, 4000); }, refresh: draw, get state() { return S; }, PARTNERS };
 })();

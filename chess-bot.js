@@ -193,19 +193,19 @@ const BOT = (() => {
   function why(g, played, best, bl, rl, s0, s1) {
     const mine = (m) => 'your ' + pc(g, from(m));
     if (s0 > MATE - 200 && !(s1 > MATE - 200)) { const n = mateIn(s0); return { tag: 'mate', text: n === 1 ? 'You had checkmate right there: ' + mine(best) + ' to ' + spot(best) + '.' : 'You had a forced checkmate in ' + n + '. It starts with ' + mine(best) + ' to ' + spot(best) + '.' }; }
-    let bad = '';
+    let bad = '', hurt = '';
     const took = capt(played) & 7, trail = follow(g, [played].concat(rl), 6);
     if (g.make(played)) {
       const r = rl[0];
       if (r) {
         const n = s1 < -MATE + 200 ? mateIn(s1) : 0, x = capt(r) & 7, lost = haul(g, rl, 6), f = fork(g, r);
-        if (n && n <= 4 && s0 > -MATE + 200) bad = n === 1 ? 'Your move let them checkmate you on the spot: their ' + pc(g, from(r)) + ' to ' + spot(r) + '.' : 'Your move let them force checkmate in ' + n + '.';
+        if (n && n <= 4 && s0 > -MATE + 200) hurt = 'mate', bad = n === 1 ? 'Your move let them checkmate you on the spot: their ' + pc(g, from(r)) + ' to ' + spot(r) + '.' : 'Your move let them force checkmate in ' + n + '.';
         else if (promo(r)) bad = 'It let their pawn get to ' + spot(r) + ' and become a ' + NAMES[promo(r)] + '.';
-        else if (took && x && to(r) === to(played) && VAL[x] > VAL[took] + 60) bad = 'You got their ' + NAMES[took] + ', but their ' + pc(g, from(r)) + ' takes your ' + NAMES[x] + ' right back, and yours was worth more.';
+        else if (took && x && to(r) === to(played) && VAL[x] > VAL[took] + 60) hurt = 'trade', bad = 'You got their ' + NAMES[took] + ', but their ' + pc(g, from(r)) + ' takes your ' + NAMES[x] + ' right back, and yours was worth more.';
         else if (x && lost >= 150) {
           const back = rl[1] && to(rl[1]) === to(r) && capt(rl[1]);
-          bad = 'It left your ' + NAMES[x] + ' on ' + spot(r) + ' for their ' + pc(g, from(r)) + ' to take' + (back ? ', and what you get back is worth less.' : ' for free.');
-        } else if (f && lost >= 100) bad = 'It let their ' + pc(g, from(r)) + ' go to ' + spot(r) + ' and attack your ' + f[0].piece + ' and your ' + f[1].piece + ' at the same time. That is a fork.';
+          hurt = back ? 'trade' : 'hang'; bad = 'It left your ' + NAMES[x] + ' on ' + spot(r) + ' for their ' + pc(g, from(r)) + ' to take' + (back ? ', and what you get back is worth less.' : ' for free.');
+        } else if (f && lost >= 100) hurt = 'fork', bad = 'It let their ' + pc(g, from(r)) + ' go to ' + spot(r) + ' and attack your ' + f[0].piece + ' and your ' + f[1].piece + ' at the same time. That is a fork.';
         else if (x && lost >= 80) bad = 'It gave up your pawn on ' + spot(r) + '.';
         else if (trail && trail.at > 1 && trail.at % 2) bad = 'Next they play ' + say(g, r) + (trail.promo ? ', and soon their pawn becomes a queen.' : ', and your ' + trail.piece + ' gets taken soon after.');
       }
@@ -219,7 +219,7 @@ const BOT = (() => {
     else if (gain && gain.at === 2 && won >= 150) { good = 'After ' + say(g, best) + ' you go on to win ' + (gain.promo ? 'a new queen.' : 'their ' + gain.piece + '.'); tag = 'free'; }
     else if (x && won >= 80) { good = 'Their pawn on ' + spot(best) + ' was there to take.'; tag = 'free'; }
     if (!bad && !good) return { tag: 'plan', text: 'This one is hard to see. Try both moves and compare.' };
-    return { tag, text: (bad + ' ' + good).trim() };
+    return { tag, hurt, text: (bad + ' ' + good).trim() };
   }
   // The step in a line where whoever wins material out of it first gets ahead. Even steps are the side to move at the start.
   function follow(g, L, n) {
@@ -238,7 +238,7 @@ const BOT = (() => {
         if (a.move !== m) { g.play(m); const b = think(g, { ms, depth: 8 }); s1 = -b.score; rl = b.line; g.back(); }
         const loss = Math.max(0, chance(a.score) - chance(s1));
         const row = { i, no: g.full, fen: g.fen(), played: moves[i], best: uci(a.move), s0: a.score, s1, loss };
-        if (loss >= 0.1) { const w = why(g, m, a.move, a.line, rl, a.score, s1); row.text = w.text; row.tag = w.tag; row.playedText = say(g, m); row.bestText = say(g, a.move); row.san = g.san(a.move); row.reply = rl[0] ? uci(rl[0]) : ''; out.push(row); }
+        if (loss >= 0.1) { const w = why(g, m, a.move, a.line, rl, a.score, s1); row.text = w.text; row.tag = w.tag; row.hurt = w.hurt || ''; row.playedText = say(g, m); row.bestText = say(g, a.move); row.san = g.san(a.move); row.reply = rl[0] ? uci(rl[0]) : ''; out.push(row); }
         else if (a.move === m && last !== null && a.score - last > 180 && a.score > -100) { const x = capt(m) & 7, f = fork(g, m); if (x > 1 || f || a.score > MATE - 200) { const gain = a.score - last; if (!nice || gain > nice.gain) nice = { gain, no: g.full, fen: row.fen, played: moves[i], text: a.score > MATE - 200 ? 'On move ' + g.full + ' you saw the checkmate coming.' : x > 1 ? 'On move ' + g.full + ' they left their ' + NAMES[x] + ' loose and you took it.' : 'On move ' + g.full + ' your ' + pc(g, from(m)) + ' hit two pieces at once. Nice fork.' }; } }
         last = s1;
       }
@@ -246,7 +246,7 @@ const BOT = (() => {
     }
     // lessons with a reason he can see come first; a hard-to-explain one only shows when there is nothing else
     const by = (a, b) => b.loss - a.loss, clear = out.filter((r) => r.tag !== 'plan').sort(by).slice(0, 2), key = (clear.length ? clear : out.slice().sort(by).slice(0, 1)).sort((a, b) => a.i - b.i);
-    return { key, slips: out.length, nice };
+    return { key, slips: out.length, nice, rows: out.map((r) => ({ no: r.no, fen: r.fen, played: r.played, best: r.best, loss: r.loss, tag: r.tag, hurt: r.hurt, reply: r.reply, text: r.text, say: r.bestText })) };
   }
   // A move in words a kid can follow.
   function say(g, m) { if (flag(m) === 3 || flag(m) === 4) return 'castle'; const c = capt(m) & 7; return pc(g, from(m)) + (c ? ' takes the ' + NAMES[c] + ' on ' : ' to ') + spot(m) + (promo(m) ? ' and becomes a ' + NAMES[promo(m)] : ''); }

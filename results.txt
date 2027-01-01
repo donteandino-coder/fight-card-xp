@@ -1,0 +1,125 @@
+== first
+ok    app starts
+ok    address is its own
+ok    fonts load
+ok    saves
+ok    chess partner answers
+ok    finds the phone
+ok    0.1 mile rule on a real reading
+ok    address lookup
+ok    reaches the family account, locked
+ok    sign-in answers
+ok    can listen
+ok    has a Spanish voice
+ok    bell is set for a locked phone
+ok    bedtime reminder is set for all seven nights
+ok    second copy is written
+screen 402 by 874, wide 402, top , brought back false
+== card
+ok    app starts
+ok    address is its own
+ok    fonts load
+ok    saves
+ok    chess partner answers
+ok    finds the phone
+ok    0.1 mile rule on a real reading
+ok    address lookup
+ok    reaches the family account, locked
+ok    sign-in answers
+ok    can listen
+ok    has a Spanish voice
+ok    bell is set for a locked phone
+ok    bedtime reminder is set for all seven nights
+ok    second copy is written
+screen 402 by 874, wide 402, top , brought back false
+== chess
+ok    app starts
+ok    address is its own
+ok    fonts load
+ok    saves
+ok    chess partner answers
+ok    finds the phone
+ok    0.1 mile rule on a real reading
+ok    address lookup
+ok    reaches the family account, locked
+ok    sign-in answers
+ok    can listen
+ok    has a Spanish voice
+ok    bell is set for a locked phone
+ok    bedtime reminder is set for all seven nights
+ok    second copy is written
+screen 402 by 874, wide 402, top , brought back false
+== books
+ok    app starts
+ok    address is its own
+ok    fonts load
+ok    saves
+ok    chess partner answers
+ok    finds the phone
+ok    0.1 mile rule on a real reading
+ok    address lookup
+ok    reaches the family account, locked
+ok    sign-in answers
+ok    can listen
+ok    has a Spanish voice
+ok    bell is set for a locked phone
+ok    bedtime reminder is set for all seven nights
+ok    second copy is written
+screen 402 by 874, wide 402, top , brought back false
+== span
+ok    app starts
+ok    address is its own
+ok    fonts load
+ok    saves
+ok    chess partner answers
+ok    finds the phone
+ok    0.1 mile rule on a real reading
+ok    address lookup
+ok    reaches the family account, locked
+ok    sign-in answers
+ok    can listen
+ok    has a Spanish voice
+ok    bell is set for a locked phone
+ok    bedtime reminder is set for all seven nights
+ok    second copy is written
+screen 402 by 874, wide 402, top , brought back false
+== dad
+ok    app starts
+ok    address is its own
+ok    fonts load
+ok    saves
+ok    chess partner answers
+ok    finds the phone
+ok    0.1 mile rule on a real reading
+ok    address lookup
+ok    reaches the family account, locked
+ok    sign-in answers
+ok    can listen
+ok    has a Spanish voice
+ok    bell is set for a locked phone
+ok    bedtime reminder is set for all seven nights
+ok    second copy is written
+screen 402 by 874, wide 402, top , brought back false
+total 16
+drwxr-xr-x  3 runner  staff    96 Jan  1 20:11 .
+drwxr-xr-x  9 runner  staff   288 Jan  1 20:07 ..
+-rw-r--r--  1 runner  staff  5661 Jan  1 20:11 card.json
+-- web storage wiped --
+== card
+ok    app starts
+ok    address is its own
+ok    fonts load
+ok    saves
+ok    chess partner answers
+ok    finds the phone
+ok    0.1 mile rule on a real reading
+ok    address lookup
+ok    reaches the family account, locked
+ok    sign-in answers
+ok    can listen
+ok    has a Spanish voice
+ok    bell is set for a locked phone
+ok    bedtime reminder is set for all seven nights
+ok    second copy is written
+screen 402 by 874, wide 402, top , brought back true
+real iPhone: ** BUILD SUCCEEDED **

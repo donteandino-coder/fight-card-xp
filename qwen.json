@@ -1,0 +1,242 @@
+[
+[
+"qwen",
+"pr",
+0,
+"prf_03397",
+"¡Hola, campeón! ¿Me oyes bien? Vamos a practicar español.",
+"Hola, campeón. Me oyes bien. Vamos a practicar español.",
+44,
+5.1
+],
+[
+"qwen",
+"pr",
+0,
+"prf_03397",
+"Estoy cansado pero contento.",
+"Estoy cansado, pero contento.",
+22,
+3.4
+],
+[
+"qwen",
+"pr",
+0,
+"prf_03397",
+"Las habichuelas.",
+"las habichuelas.",
+14,
+1.9
+],
+[
+"qwen",
+"pr",
+0,
+"prf_03397",
+"Tengo los brazos cansados.",
+"Tengo los brazos cansados.",
+20,
+3.0
+],
+[
+"qwen",
+"pr",
+0,
+"prf_03397",
+"Vamos a saltar la cuerda.",
+"Vamos a saltar la cuerda.",
+17,
+2.5
+],
+[
+"qwen",
+"pr",
+0,
+"prf_03397",
+"Gracias, estaba muy rico.",
+"¡Gracias! ¡Estaba muy rico!",
+14,
+1.8
+],
+[
+"qwen",
+"pr",
+1,
+"prf_06136",
+"¡Hola, campeón! ¿Me oyes bien? Vamos a practicar español.",
+"Hola campeón, me oyes bien. Vamos a practicar español.",
+33,
+5.6
+],
+[
+"qwen",
+"pr",
+1,
+"prf_06136",
+"Estoy cansado pero contento.",
+"Estoy cansado, pero contento.",
+20,
+3.0
+],
+[
+"qwen",
+"pr",
+1,
+"prf_06136",
+"Las habichuelas.",
+"las habichuelas.",
+15,
+2.2
+],
+[
+"qwen",
+"pr",
+1,
+"prf_06136",
+"Tengo los brazos cansados.",
+"Tengo los brazos cansados.",
+14,
+2.0
+],
+[
+"qwen",
+"pr",
+1,
+"prf_06136",
+"Vamos a saltar la cuerda.",
+"Vamos a saltar la cuerda.",
+17,
+2.4
+],
+[
+"qwen",
+"pr",
+1,
+"prf_06136",
+"Gracias, estaba muy rico.",
+"¡Gracias! ¡Estaba muy rico!",
+18,
+2.6
+],
+[
+"qwen",
+"ve",
+0,
+"vem_06136",
+"¡Hola, campeón! ¿Me oyes bien? Vamos a practicar español.",
+"Hola campeón, ¿me oyes bien? Vamos a practicar español.",
+32,
+5.3
+],
+[
+"qwen",
+"ve",
+0,
+"vem_06136",
+"Estoy cansado pero contento.",
+"Estoy cansado, pero contento.",
+19,
+2.7
+],
+[
+"qwen",
+"ve",
+0,
+"vem_06136",
+"Las habichuelas.",
+"las habichuelas",
+17,
+2.3
+],
+[
+"qwen",
+"ve",
+0,
+"vem_06136",
+"Tengo los brazos cansados.",
+"Tengo los brazos cansados.",
+17,
+2.4
+],
+[
+"qwen",
+"ve",
+0,
+"vem_06136",
+"Vamos a saltar la cuerda.",
+"vamos a saltar la cuerda",
+19,
+2.7
+],
+[
+"qwen",
+"ve",
+0,
+"vem_06136",
+"Gracias, estaba muy rico.",
+"¡Gracias! Estaba muy rico.",
+20,
+2.9
+],
+[
+"qwen",
+"ve",
+1,
+"vem_07049",
+"¡Hola, campeón! ¿Me oyes bien? Vamos a practicar español.",
+"Hola campeón, ¿me oyes bien? Vamos a practicar español.",
+27,
+4.5
+],
+[
+"qwen",
+"ve",
+1,
+"vem_07049",
+"Estoy cansado pero contento.",
+"Estoy cansado pero contento.",
+16,
+2.4
+],
+[
+"qwen",
+"ve",
+1,
+"vem_07049",
+"Las habichuelas.",
+"las habichuelas",
+12,
+1.6
+],
+[
+"qwen",
+"ve",
+1,
+"vem_07049",
+"Tengo los brazos cansados.",
+"Tengo los brazos cansados.",
+20,
+3.1
+],
+[
+"qwen",
+"ve",
+1,
+"vem_07049",
+"Vamos a saltar la cuerda.",
+"vamos a saltar la cuerda",
+16,
+2.2
+],
+[
+"qwen",
+"ve",
+1,
+"vem_07049",
+"Gracias, estaba muy rico.",
+"gracias estaba muy rico",
+19,
+2.9
+]
+]

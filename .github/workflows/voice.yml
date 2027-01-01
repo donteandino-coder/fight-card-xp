@@ -9,8 +9,11 @@ permissions:
 concurrency: { group: voice, cancel-in-progress: true }
 jobs:
   record:
+    strategy:
+      fail-fast: false
+      matrix: { part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10] }
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -22,12 +25,18 @@ jobs:
           mkdir -p /tmp/v && cd /tmp/v
           B=https://huggingface.co/rhasspy/piper-voices/resolve/main/es/es_MX
           for f in claude/high/es_MX-claude-high ald/medium/es_MX-ald-medium; do for x in onnx onnx.json; do curl -fsSL --retry 4 -o "$(basename $f).$x" "$B/$f.$x"; done; done
-          curl -fsSL -o card-claude.txt "$B/claude/high/MODEL_CARD"; curl -fsSL -o card-ald.txt "$B/ald/medium/MODEL_CARD"; ls -la
       - name: Record and listen back
-        run: python voz/make.py
+        run: python voz/make.py ${{ matrix.part }} 11
+      - uses: actions/upload-artifact@v4
+        with: { name: "voz-${{ matrix.part }}", path: voz/out, retention-days: 3 }
+  join:
+    needs: record
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: /tmp/out, merge-multiple: true }
       - name: Put them on their own branch
         run: |
-          cp /tmp/v/card-*.txt voz/out/ && cp -r voz/out /tmp/out && cd /tmp/out
-          git init -q -b voice-clips && git add -A
+          cd /tmp/out && git init -q -b voice-clips && git add -A
           git -c user.name=build -c user.email=build@users.noreply.github.com commit -qm "Spanish voice"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" voice-clips

@@ -1,5 +1,5 @@
 # Records every Spanish phrase in the app with an open Latin American voice (Piper, es_MX), checks each one by listening back, and packs them by lesson.
-import json, os, re, subprocess, unicodedata, wave, difflib, numpy as np
+import json, os, sys, re, subprocess, unicodedata, wave, difflib, numpy as np
 from piper import PiperVoice, SynthesisConfig
 from faster_whisper import WhisperModel
 here = os.path.dirname(os.path.abspath(__file__)); out = os.path.join(here, 'out'); os.makedirs(out, exist_ok=True)
@@ -22,7 +22,9 @@ sim = lambda a, b: difflib.SequenceMatcher(None, flat(a).replace(' ', ''), flat(
 def mp3(x, sr):
     return subprocess.run(['ffmpeg', '-v', 'error', '-f', 'f32le', '-ar', str(sr), '-ac', '1', '-i', '-', '-c:a', 'libmp3lame', '-b:a', '48k', '-write_xing', '0', '-id3v2_version', '0', '-f', 'mp3', '-'], input=x.astype('<f4').tobytes(), capture_output=True, check=True).stdout
 P = json.load(open(os.path.join(here, 'phrases.json'))); idx = {}; rep = []
+part, of = (int(sys.argv[1]), int(sys.argv[2])) if len(sys.argv) > 2 else (0, 1)
 for li, L in enumerate(P):
+    if li % of != part: continue
     blob = b''
     for key, text in L:
         t = text if re.search(r'[.!?]$', text) else text + '.'; row = []
@@ -40,4 +42,4 @@ for li, L in enumerate(P):
             rep.append([li, slow, round(s, 2), voice, round(len(x) / sr, 2), round(float(np.sqrt(np.mean(x ** 2))), 3), text, h])
         idx[key] = [li] + row
     open(os.path.join(out, f'voz-{li:02d}.mp3'), 'wb').write(blob); print(li, len(blob), flush=True)
-json.dump(idx, open(os.path.join(out, 'index.json'), 'w'), ensure_ascii=False, separators=(',', ':')); json.dump(rep, open(os.path.join(out, 'report.json'), 'w'), ensure_ascii=False)
+json.dump(idx, open(os.path.join(out, f'index-{part}.json'), 'w'), ensure_ascii=False, separators=(',', ':')); json.dump(rep, open(os.path.join(out, f'report-{part}.json'), 'w'), ensure_ascii=False)

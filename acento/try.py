@@ -31,6 +31,7 @@ if engine == 'qwen':
     M = Qwen3TTSModel.from_pretrained('Qwen/Qwen3-TTS-12Hz-0.6B-Base', device_map='cpu', dtype=torch.float32)
     def gen(text, ref, tx): w, sr = M.generate_voice_clone(text=text, language='Spanish', ref_audio=ref, ref_text=tx); return np.asarray(w[0], np.float32), sr
 else:
+    _l = torch.load; torch.load = lambda *a, **k: _l(*a, **{**k, 'map_location': 'cpu'})  # the files were saved on a graphics card
     from chatterbox.mtl_tts import ChatterboxMultilingualTTS
     M = ChatterboxMultilingualTTS.from_pretrained(device=torch.device('cpu'))
     def gen(text, ref, tx): return M.generate(text, language_id='es', audio_prompt_path=ref, cfg_weight=.5, exaggeration=.5).squeeze().cpu().numpy().astype(np.float32), M.sr

@@ -131,9 +131,12 @@ const SpanishRoom = (() => {
   /* ---------- finishing ---------- */
   function done() {
     const d = D(), n = count(), l = live.li >= 0 ? L[live.li] : null, belt = live.mode === 'belt' ? live.u : '', two = l && live.step % 2, pct = live.asked ? live.first / live.asked : 1, res = { l, pct, first: live.first, asked: live.asked, miss: live.miss.slice(0, 4), pay: [] };
-    res.top = live.top || 0; if (l) d.at = Math.max(d.at || 0, live.step + (l.one ? 2 : 1)); if (!belt) res.gear = shift(pct); d.sharp = live.mode === 'sharp'; if (belt) { res.belt = belt; res.won = pct >= .8; d.tried = Object.assign({}, d.tried, { [belt]: api.today() }); } d.runs = (d.runs || 0) + 1; d.live = null; live = null; save();
+    // Tapping through it blind does not count the first time. A second run always does, so a hard day still pays.
+    const thin = !belt && !n && live.asked >= 5 && pct < .5 && d.thin !== api.today(); if (thin) d.thin = api.today(); res.thin = thin;
+    res.top = live.top || 0; if (l && !thin) d.at = Math.max(d.at || 0, live.step + (l.one ? 2 : 1)); if (!belt) res.gear = shift(pct); d.sharp = live.mode === 'sharp'; if (belt) { res.belt = belt; res.won = pct >= .8; d.tried = Object.assign({}, d.tried, { [belt]: api.today() }); } d.runs = (d.runs || 0) + 1; d.live = null; live = null; save();
     const name = l ? 'Spanish: ' + l.t + (l.one ? '' : two ? ', part 2' : ', part 1') : belt ? 'Spanish belt fight' : 'Spanish review'; if (belt) { if (res.won && !(d.belts || {})[belt]) { d.belts = Object.assign({}, d.belts, { [belt]: Date.now() }); save(); api.award({ kind: 'bonus', sub: 'spanbelt', name: 'Spanish belt: ' + belt, stat: 'mind', xp: 25, purse: 10 }); res.pay.push('+25 XP  +10 purse'); } }
-    else if (!n) { const t = api.task('t-span'); api.award({ kind: 'task', taskId: 't-span', sub: 'span', name, stat: 'mind' }); res.pay.push('+' + (t ? t.xp : 20) + ' XP' + (t && t.purse ? '  +' + t.purse + ' purse' : '')); if (pct >= .9) { api.award({ kind: 'bonus', sub: 'spanclean', name: 'Clean Spanish round', stat: 'mind', xp: 5, purse: 0 }); res.pay.push('+5 XP for a clean round'); } }
+    else if (thin) res.pay.push('Less than half on the first try. Run it one more time and it counts, whatever you get.');
+    else if (!n) { const t = api.task('t-span'); api.award({ kind: 'task', taskId: 't-span', sub: 'span', name, stat: 'mind', note: res.first + ' of ' + res.asked + ' on the first try.' }); res.pay.push('+' + (t ? t.xp : 20) + ' XP' + (t && t.purse ? '  +' + t.purse + ' purse' : '')); if (pct >= .9) { api.award({ kind: 'bonus', sub: 'spanclean', name: 'Clean Spanish round', stat: 'mind', xp: 5, purse: 0 }); res.pay.push('+5 XP for a clean round'); } }
     else if (n <= LIMIT) { api.award({ kind: 'bonus', sub: 'span', name: name + ' (extra)', stat: 'mind', xp: 5, purse: 0 }); res.pay.push('+5 XP for going again'); }
     end.res = res; view = 'end'; api.bell(3); draw(); scrollTo(0, 0);
   }

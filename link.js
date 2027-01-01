@@ -82,7 +82,9 @@ const LINK = (() => {
     L.onopen = () => { tries = 0; beat = Date.now(); send(); }; const redo = (f) => () => { if (line !== L) return; if (f) till = 0; drop(); tell('wait'); again(); }; L.addEventListener('auth_revoked', redo(true)); L.addEventListener('cancel', redo(true)); L.onerror = redo(true);
   }
   const again = () => { clearTimeout(wait); wait = setTimeout(listen, Math.min(60000, 1500 * 2 ** Math.min(5, tries++))); };
-  let last = 0; const seen = () => { if (me && Date.now() - last > 3e5) { last = Date.now(); api.note('seen/' + me.who, { at: last, v: cfg.v }); } };
+  let last = 0; const seen = () => { if (me && Date.now() - last > 3e5) { last = Date.now(); const who = me.who, put = (x) => api.note('seen/' + who, Object.assign({ at: last, v: cfg.v }, x)); put({}); zone().then((x) => { if (x.off || x.tz) put(x); }); } };
+  // Lights-out, check-in hours and the reading clock all trust the phone's clock. This tells Dad if it was moved.
+  async function zone() { const x = {}; try { const z = Intl.DateTimeFormat().resolvedOptions().timeZone; if (z && z !== 'America/New_York' && z !== 'US/Eastern') x.tz = z; } catch (e) { /* fine */ } if (!window.NATIVE) try { const r = await fetch('app.webmanifest?t=' + Date.now(), { method: 'HEAD', cache: 'no-store' }), d = Date.parse(r.headers.get('date') || ''); if (d) { const m = Math.round((Date.now() - d) / 6e4); if (Math.abs(m) >= 10) x.off = m; } } catch (e) { /* offline */ } return x; }
   function wake() { if (!me || me.stop || document.hidden) return; if (!line || line.readyState !== 1 || Date.now() - beat > 75000) { tries = 0; listen(); } send(); }
 
   /* ---------- joining ---------- */

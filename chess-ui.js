@@ -22,6 +22,8 @@ const ChessGym = (() => {
     { id: 'fast', name: 'Fast start', what: 'His first eight moves are a lot better than the rest.' },
   ];
   const DAYMS = 864e5, GAPS = [1, 3, 7, 21];
+  const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  let LRN = null;
   let root, api, S, view = 'home', G = null, busy = false, worker = null, waiting = new Map(), wid = 0, B = null, epoch = 0;
 
   /* ---------- the thinking worker ---------- */
@@ -96,8 +98,10 @@ const ChessGym = (() => {
   const dayNo = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / DAYMS);
 
   /* ---------- screens ---------- */
-  function draw() { if (!root) return; epoch++; const f = api.dad() ? duel : { home, first, play, over, tape, puzzle, drill, safe, duel }[S.rating ? view : 'first']; root.replaceChildren(...[f()].flat(Infinity).filter(Boolean)); }
+  function draw() { if (!root) return; epoch++; const f = api.dad() ? duel : { home, first, play, over, tape, puzzle, drill, safe, duel, lessons: () => learn().list(), run: () => learn().run() }[S.rating ? view : 'first']; root.replaceChildren(...[f()].flat(Infinity).filter(Boolean)); }
   const show = (v) => { view = v; draw(); scrollTo(0, 0); };
+
+  const learn = () => LRN || (LRN = LEARN({ C, el, btn, head, Board, still, ask, wait, show, save, resume, did: (k) => (k === 'puzzle' ? !!today().done : !!safeDay().done || !safeDay().L.length), epoch: () => epoch, day: dayNo, S: () => S, get api() { return Object.assign({ warm(name) { if (api.count('puzzle') || api.count('safe') || api.count('mix')) return; api.award({ kind: 'chess', sub: 'mix', name, stat: 'mind', xp: 5, purse: 0 }); toast('+5 XP'); } }, api); }, fight(x) { start(null, Math.max(200, Math.min(1900, S.rating)), x); } }));
 
   function first() {
     const pick = (r) => () => { S.rating = S.peak = S.paid = r; save(); show('home'); };
@@ -105,10 +109,10 @@ const ChessGym = (() => {
   }
 
   function home() {
-    const live = S.live, d = today(), rec = S.log.slice().reverse().slice(0, 8);
+    const d = today(), rec = S.log.slice().reverse().slice(0, 8);
     return [head('Chess gym', 'Spar, study, get sharper'),
       el('div', { class: 'tiles' }, tile(S.rating, 'Gym rating'), tile(S.peak, 'Your best'), tile(S.wins + '/' + S.games, 'Won')),
-      el('div', { class: 'panel stack' }, live ? [el('p', { class: 'big', text: 'You have a fight going.' }), btn('Back to the board', () => { resume(); }, 'red')] : [el('p', { class: 'big', text: 'Even match' }), el('p', { class: 'note', text: 'A partner right at your level. Win and he gets tougher.' }), btn('Ring the bell', () => start(null, Math.max(200, Math.min(1900, S.rating))), 'red')]),
+      learn().plan(),
       el('div', { class: 'panel stack' }, el('p', { class: 'big', text: 'Play Dad' }), el('p', { class: 'note', text: (S.duo && S.duo.n ? 'You ' + S.duo.me + ', Dad ' + S.duo.dad + (S.duo.draw ? ', draws ' + S.duo.draw : '') + '. ' : '') + 'It counts as your chess for the day.' }), duelLine(), el('div', { class: 'row-btns' }, api.linked() ? btn(duelOn() ? (duelMine() ? 'Your move' : 'See the board') : 'Challenge Dad, phone to phone', () => { if (!duelOn()) duelNew(); show('duel'); }, duelOn() && duelMine() ? 'red' : '') : null, btn(api.linked() ? 'On this phone' : 'Play Dad', () => startDad(), api.linked() ? 'ghost' : ''))),
       el('div', { class: 'panel stack' }, el('p', { class: 'big', text: 'Puzzle of the day' }), d.done ? el('p', { class: 'note', text: d.done === 'yes' ? 'Solved. A new one tomorrow.' : 'That one comes back another day. A new one tomorrow.' }) : [el('p', { class: 'note', text: d.own ? 'This one is from your own game. Find the move you missed.' : 'One right move. Pays 5 XP.' }), btn('Try it', () => show('puzzle'))]),
       safeCard(),
@@ -121,8 +125,8 @@ const ChessGym = (() => {
 
   /* ---------- a game ---------- */
   function startDad() { const go = () => { const d = S.duo || (S.duo = { me: 0, dad: 0, draw: 0, n: 0 }); S.live = { id: 'dad', duo: true, name: 'Dad', r: 0, style: '', start: C.START, moves: [], side: d.n % 2, hints: 0, backs: 0 }; save(); resume(); }; if (S.live && S.live.moves.length) UI.ask('Leave the other fight?', 'You have a game going with ' + S.live.name + '. Starting a new one ends it, and it will not count.', 'Start the new one', go); else go(); }
-  function start(id, r) {
-    const go = () => { const p = id ? partner(id) : null; S.live = { id: id || '', name: p ? p.name : 'Even match', r: p ? p.r : r, style: p ? p.style || '' : '', power: p ? p.power || '' : '', start: C.START, moves: [], side: S.white ? 0 : 1, hints: 0, backs: 0 }; S.white = !S.white; save(); resume(); };
+  function start(id, r, x) { // x: an opening he wants to use
+    const go = () => { const p = id ? partner(id) : null; S.live = { id: id || '', name: p ? p.name : 'Even match', r: p ? p.r : r, style: p ? p.style || '' : '', power: p ? p.power || '' : '', start: C.START, moves: [], side: x ? x.side : S.white ? 0 : 1, hints: 0, backs: 0 }; if (x) S.live.want = x.id; else S.white = !S.white; save(); resume(); };
     if (S.live && S.live.moves.length) UI.ask('Leave the other fight?', 'You have a game going with ' + S.live.name + '. Starting a new one ends it, and it will not count.', 'Start the new one', go); else go();
   }
   function resume() { const l = S.live; G = { l, g: new C.Game(l.start), rated: l.rated !== false }; for (const m of l.moves) G.g.play(m); show('play'); }
@@ -130,8 +134,8 @@ const ChessGym = (() => {
   function play() {
     const { l, g } = G; B = Board({ flip: l.side === 1, mine: l.side, onmove: mine });
     G.status = el('p', { class: 'status', role: 'status' }); G.top = el('div', { class: 'who' }); G.bot = el('div', { class: 'who' });
-    G.hintBtn = btn('Hint', hint, 'ghost'); G.backBtn = btn('Take back', takeBack, 'ghost');
-    if (l.duo) G.hintBtn.hidden = true; const kids = [el('div', { class: 'bar' }, el('button', { type: 'button', class: 'link', text: 'Chess gym', onclick: () => show('home') }), el('span', { class: 'note', text: l.drill ? 'Practice, does not change your rating' : l.backs ? 'Rating is off, you took a move back' : '' })), G.top, B.box, G.bot, G.status, el('div', { class: 'row-btns three' }, G.hintBtn, G.backBtn, btn('Give up', () => UI.ask('Throw in the towel?', l.duo ? (g.side === l.side ? api.name() : 'Dad') + ' gives up this one.' : 'This counts as a loss.', 'Give up', () => finish({ winner: (l.duo ? g.side : l.side) ^ 1, why: 'giving up' })), 'ghost'))];
+    G.hintBtn = btn('Hint', hint, 'ghost'); G.backBtn = btn('Take back', takeBack, 'ghost'); G.backBtn.hidden = !l.drill && !l.duo; // a real game is touch it, move it
+    if (l.duo) G.hintBtn.hidden = true; const kids = [el('div', { class: 'bar' }, el('button', { type: 'button', class: 'link', text: 'Chess gym', onclick: () => show('home') }), el('span', { class: 'note', text: l.drill ? 'Practice, does not change your rating' : l.backs ? 'Rating is off, you took a move back' : l.hints ? 'You used a hint, so a win will not raise your rating' : '' })), G.top, B.box, G.bot, G.status, el('div', { class: 'row-btns three' }, G.hintBtn, G.backBtn, btn('Give up', () => UI.ask('Throw in the towel?', l.duo ? (g.side === l.side ? api.name() : 'Dad') + ' gives up this one.' : 'This counts as a loss.', 'Give up', () => finish({ winner: (l.duo ? g.side : l.side) ^ 1, why: 'giving up' })), 'ghost'))];
     const last = g.moves[g.moves.length - 1]; setTimeout(() => { if (view !== 'play') return; B.show(g, last ? { last: [C.from(last), C.to(last)] } : {}); bars(); turn(); }, 0);
     return kids;
   }
@@ -144,9 +148,10 @@ const ChessGym = (() => {
   const say = (t) => { if (G.status) G.status.textContent = t; };
   async function turn() {
     const { l, g } = G, r = g.result(); if (r) { finish(r); return; }
-    G.backBtn.disabled = busy || g.moves.length < (l.side ? 3 : 2) || (!l.drill && !l.duo && l.backs >= 1); if (l.duo) { G.backBtn.disabled = !g.moves.length; B.mine = g.side; say((g.inCheck() ? 'Check! ' : '') + (g.side === l.side ? api.name() + ', your move.' : 'Dad, your move.')); return; } G.hintBtn.disabled = busy || g.side !== l.side;
+    G.backBtn.disabled = busy || g.moves.length < (l.side ? 3 : 2) || (!l.drill && !l.duo && l.backs >= 1); if (l.duo) { G.backBtn.disabled = !g.moves.length; B.mine = g.side; say((g.inCheck() ? 'Check! ' : '') + (g.side === l.side ? api.name() + ', your move.' : 'Dad, your move.')); return; } G.hintBtn.disabled = busy || g.side !== l.side || dry(l);
     if (g.side === l.side) { say(g.inCheck() ? 'Check! Protect your king.' : 'Your move.'); return; }
     busy = true; G.hintBtn.disabled = G.backBtn.disabled = true; say(G.told || l.name + ' is thinking.'); G.told = ''; const e = epoch, t = Date.now(); let a;
+    const plan = l.drill || l.start !== C.START ? '' : learn().book(l); if (plan) { await wait(700); busy = false; if (e !== epoch || view !== 'play' || G.g !== g) return; put(plan); return; }
     const boost = trick(); if (boost < 0) return; try { a = await ask({ do: 'move', start: l.start, moves: l.moves, rating: Math.min(2000, (l.r || S.rating) + boost), style: l.style }); } catch (x) { busy = false; say('The partner lost his place. Tap Chess gym, then Back to the board.'); return; }
     await new Promise((ok) => setTimeout(ok, Math.max(0, 650 - (Date.now() - t)))); busy = false; if (e !== epoch || view !== 'play' || G.g !== g) return;
     put(a.move);
@@ -160,10 +165,12 @@ const ChessGym = (() => {
     return l.again ? (l.again = false, 400) : 0;
   }
   function put(u, quick) { const { l, g } = G, m = g.play(u); if (!m) return; l.moves.push(C.uci(m)); if (!l.drill) save(); B.show(g, { last: [C.from(m), C.to(m)] }, m, quick); bars(); G.hintAt = null; turn(); }
+  // Three hints a game. A hint teaches one move. Playing the whole game off hints teaches nothing.
+  const HINTS = 3, dry = (l) => !l.drill && (l.hints || 0) >= HINTS && !G.hintAt;
   function mine(m, quick) { if (busy) return; put(C.uci(m), quick); }
   async function hint() {
-    const { l, g } = G; if (busy || g.side !== l.side) return;
-    if (!G.hintAt) { busy = true; G.hintBtn.disabled = true; say('Looking at the board.'); const e = epoch; let a; try { a = await ask({ do: 'hint', start: l.start, moves: l.moves }); } catch (x) { busy = false; G.hintBtn.disabled = false; say('No hint right now. Try again.'); return; } busy = false; if (e !== epoch || G.g !== g) return; G.hintBtn.disabled = false; if (!l.hints) { l.hints = 1; } save(); G.hintAt = a; B.mark({ hint: [C.sqFrom(a.move)] }); say('Look at this piece. What can it do? Tap Hint again to see the move.'); }
+    const { l, g } = G; if (busy || g.side !== l.side || dry(l)) return;
+    if (!G.hintAt) { busy = true; G.hintBtn.disabled = true; say('Looking at the board.'); const e = epoch; let a; try { a = await ask({ do: 'hint', start: l.start, moves: l.moves }); } catch (x) { busy = false; G.hintBtn.disabled = false; say('No hint right now. Try again.'); return; } busy = false; if (e !== epoch || G.g !== g) return; G.hintBtn.disabled = false; l.hints = (l.hints || 0) + 1; if (!l.drill) save(); G.hintAt = a; B.mark({ hint: [C.sqFrom(a.move)] }); const left = HINTS - l.hints; say('Look at this piece. What can it do? Tap Hint again to see the move.' + (l.drill ? '' : left > 0 ? ' ' + left + (left === 1 ? ' hint' : ' hints') + ' left this game.' : ' That was your last hint.')); }
     else { B.mark({ hint: [C.sqFrom(G.hintAt.move), C.sqFrom(G.hintAt.move.slice(2))] }); say(G.hintAt.text || 'That is the move I like here.'); }
   }
   function takeBack() {
@@ -171,32 +178,37 @@ const ChessGym = (() => {
     if (l.drill) go(); else if (l.duo) UI.ask('Take that move back?', 'Only if you both say yes.', 'We both say yes', go); else UI.ask('Take that move back?', 'You get one a game. You still earn XP, but this game will not change your rating.', 'Take it back', go);
   }
 
+  // Did he really play it? Giving up only counts after 20 moves each. A quick loss does not count, a quick win does.
+  const whole = (l, r, res) => (r.why === 'giving up' ? l.moves.length >= 40 : l.moves.length >= 20 || (res === 1 && /mate/i.test(r.why)));
   const PER = 3; // only the first three games and reviews a day pay
   function finish(r) {
     const { l } = G; if (G.done) return; G.done = true; const res = r.winner === null ? 0.5 : r.winner === l.side ? 1 : 0; G.res = res; G.why = r.why;
     if (l.drill) { G.drillOver = true; show('over'); return; }
     if (l.duo) { dadDone(l, res, r); return; }
-    let d = 0; const before = S.rating;
-    if (!l.backs && l.moves.length > 5) { const E = 1 / (1 + Math.pow(10, (l.r - S.rating) / 400)); d = Math.round((S.games < 20 ? 32 : 24) * (res - E)); S.rating = Math.max(150, S.rating + d); d = S.rating - before; }
-    S.games++; if (res === 1) S.wins++; const pays = []; const first = l.id && res === 1 && !S.beat[l.id] && !l.backs; if (first) S.beat[l.id] = 1;
-    if (!api.count('chessday') && (l.moves.length >= 20 || /mate/i.test(r.why))) { const t = api.task('t-chess'); api.award({ kind: 'task', taskId: 't-chess', sub: 'chessday', name: (res === 1 ? 'Chess: beat ' : res ? 'Chess: draw with ' : 'Chess: went the distance with ') + l.name, stat: 'mind' }); pays.push('Chess is done for today. +' + (t ? t.xp : 20) + ' XP' + (t && t.purse ? ' and +' + t.purse + ' purse' : '')); }
-    else if (!api.count('chessday')) pays.push('That one was too short to count for today. Play one all the way.');
-    else if (l.moves.length > 5 && api.count('game') < PER) { const xp = l.hints ? 2 : 5; api.award({ kind: 'chess', sub: 'game', name: (res === 1 ? 'Chess: beat ' : res ? 'Chess: draw with ' : 'Chess: went the distance with ') + l.name, stat: 'mind', xp, purse: 0 }); pays.push('+' + xp + ' XP for finishing'); }
+    let d = 0; const before = S.rating, easy = l.id && S.beat[l.id] && l.r < before - 250, full = whole(l, r, res) && !easy;
+    if (!l.backs && l.moves.length > 5) { const E = 1 / (1 + Math.pow(10, (l.r - S.rating) / 400)); d = Math.round((S.games < 20 ? 32 : 24) * (res - E)); if (l.hints && d > 0) d = 0; S.rating = Math.max(150, S.rating + d); d = S.rating - before; }
+    S.games++; if (res === 1) S.wins++; const pays = []; const first = l.id && res === 1 && !S.beat[l.id] && !l.backs && !l.hints; if (first) S.beat[l.id] = 1;
+    if (!api.count('chessday') && full) { const t = api.task('t-chess'); api.award({ kind: 'task', taskId: 't-chess', sub: 'chessday', name: (res === 1 ? 'Chess: beat ' : res ? 'Chess: draw with ' : 'Chess: went the distance with ') + l.name, stat: 'mind' }); pays.push('Chess is done for today. +' + (t ? t.xp : 20) + ' XP' + (t && t.purse ? ' and +' + t.purse + ' purse' : '')); }
+    else if (!api.count('chessday')) pays.push(easy ? 'You are past ' + l.name + ' now. Fight somebody closer to your number and it counts for today.' : r.why === 'giving up' ? 'You gave that one up early, so it does not count for today. Play one to the end, win or lose.' : 'That one was too short to count for today. Play one all the way.');
+    else if (full && api.count('game') < PER) { const xp = l.hints ? 2 : 5; api.award({ kind: 'chess', sub: 'game', name: (res === 1 ? 'Chess: beat ' : res ? 'Chess: draw with ' : 'Chess: went the distance with ') + l.name, stat: 'mind', xp, purse: 0 }); pays.push('+' + xp + ' XP for finishing'); }
     let ups = 0; while (S.rating >= S.paid + 25) { S.paid += 25; ups++; } if (ups) { api.award({ kind: 'chess', sub: 'peak', name: 'New best chess rating: ' + S.rating, stat: 'mind', xp: 30 * ups, purse: 15 * ups }); pays.push('+' + 30 * ups + ' XP and +' + 15 * ups + ' purse for a new best'); }
     S.peak = Math.max(S.peak, S.rating);
     const rec = { at: Date.now(), id: l.id, name: l.name, r: l.r, res, why: r.why, d, side: l.side, start: l.start, moves: l.moves.join(' ') }; S.log.push(rec); if (S.log.length > 60) S.log.shift();
-    S.live = null; save(); Object.assign(G, { rec, pays, d, first }); setTimeout(() => show('over'), 900);
+    S.live = null; save(); Object.assign(G, { rec, pays, d, first, plan: learn().told(l) }); results(G);
   }
   function dadDone(l, res, r) { // no rating here, just the score between the two of them
-    const d = S.duo || (S.duo = { me: 0, dad: 0, draw: 0, n: 0 }), full = l.moves.length >= 20 || /mate/i.test(r.why), pays = []; d.n++; d[res === 1 ? 'me' : res ? 'draw' : 'dad']++;
-    if (!full) pays.push('That one was too short to count for today. Play one all the way.'); else { if (!api.count('chessday')) { const t = api.task('t-chess'); api.award({ kind: 'task', taskId: 't-chess', sub: 'chessday', name: res === 1 ? 'Chess: beat Dad' : res ? 'Chess: draw with Dad' : 'Chess: went the distance with Dad', stat: 'mind' }); pays.push('Chess is done for today. +' + (t ? t.xp : 20) + ' XP' + (t && t.purse ? ' and +' + t.purse + ' purse' : '')); } if (!api.count('duo')) { api.award({ kind: 'bonus', sub: 'duo', name: 'Played Dad', stat: 'mind', xp: 10, purse: 0 }); pays.push('+10 XP for playing Dad'); } api.dadPlayed(); }
-    const rec = { at: Date.now(), id: 'dad', name: 'Dad', r: S.rating, res, why: r.why, d: 0, side: l.side, start: l.start, moves: l.moves.join(' ') }; S.log.push(rec); if (S.log.length > 60) S.log.shift(); S.live = null; save(); Object.assign(G, { rec, pays, d: 0, first: false }); setTimeout(() => show('over'), 900);
+    const d = S.duo || (S.duo = { me: 0, dad: 0, draw: 0, n: 0 }), full = whole(l, r, /mate/i.test(r.why) ? 1 : res), pays = [], ok = { status: 'pending', note: 'Played on one phone, ' + Math.ceil(l.moves.length / 2) + ' moves. Did you two play this one?' }; d.n++; d[res === 1 ? 'me' : res ? 'draw' : 'dad']++;
+    if (!full) pays.push('That one was too short to count for today. Play one all the way.'); else { if (!api.count('chessday')) { const t = api.task('t-chess'); api.award(Object.assign({ kind: 'task', taskId: 't-chess', sub: 'chessday', name: res === 1 ? 'Chess: beat Dad' : res ? 'Chess: draw with Dad' : 'Chess: went the distance with Dad', stat: 'mind' }, ok)); pays.push('+' + (t ? t.xp : 20) + ' XP' + (t && t.purse ? ' and +' + t.purse + ' purse' : '') + ' when Dad OKs it'); } if (!api.count('duo')) { api.award(Object.assign({ kind: 'bonus', sub: 'duo', name: 'Played Dad', stat: 'mind', xp: 10, purse: 0 }, ok)); pays.push('+10 XP for playing Dad when he OKs it'); } api.dadPlayed(); }
+    const rec = { at: Date.now(), id: 'dad', name: 'Dad', r: S.rating, res, why: r.why, d: 0, side: l.side, start: l.start, moves: l.moves.join(' ') }; S.log.push(rec); if (S.log.length > 60) S.log.shift(); S.live = null; save(); Object.assign(G, { rec, pays, d: 0, first: false }); results(G);
   }
+  // Show how it went, unless he already moved on to something else.
+  function results(me) { setTimeout(() => { if (G === me && (view === 'play' || view === 'home')) show('over'); }, 900); }
   function over() {
+    if (!G || !G.l) { view = 'home'; return home(); }
     if (G.l.duo) return [head(G.res === 1 ? 'You beat Dad' : G.res ? 'Draw' : 'Dad got this one', 'By ' + G.why), el('div', { class: 'panel stack' }, el('p', { class: 'big', text: 'You ' + S.duo.me + ', Dad ' + S.duo.dad + (S.duo.draw ? ', draws ' + S.duo.draw : '') }), G.pays.map((p) => el('p', { text: p })), btn('Rematch', startDad, 'red'), btn('Watch the tape', () => show('tape'), 'ghost'), btn('Chess gym', () => show('home'), 'ghost')), still(G.g.fen(), G.l.side === 1)];
     const t = G.res === 1 ? 'You won' : G.res ? 'Draw' : 'He got you this time';
     if (G.drillOver) return [head('Practice over'), el('div', { class: 'panel stack' }, el('p', { class: 'big', text: t + '.' }), el('p', { text: 'By ' + G.why + '.' }), btn('Back to the coach', () => { G = { rec: G.l.from }; show('tape'); }), btn('Chess gym', () => show('home'), 'ghost'))];
-    return [head(t, 'By ' + G.why), el('div', { class: 'panel stack' }, G.first ? el('p', { class: 'big win', text: 'First time beating ' + G.l.name + '.' }) : null, el('p', { class: 'big', text: 'Gym rating ' + S.rating + (G.d ? ' (' + (G.d > 0 ? '+' : '') + G.d + ')' : '') }), G.l.backs ? el('p', { class: 'note', text: 'You took a move back, so the rating stayed put.' }) : null, G.pays.map((p) => el('p', { text: p })), btn('Watch the tape', () => show('tape'), 'red'), el('p', { class: 'note', text: 'The coach finds the one or two moves that mattered most.' }), btn('Chess gym', () => show('home'), 'ghost')), still(G.g.fen(), G.l.side === 1)];
+    return [head(t, 'By ' + G.why), el('div', { class: 'panel stack' }, G.first ? el('p', { class: 'big win', text: 'First time beating ' + G.l.name + '.' }) : null, el('p', { class: 'big', text: 'Gym rating ' + S.rating + (G.d ? ' (' + (G.d > 0 ? '+' : '') + G.d + ')' : '') }), G.l.backs ? el('p', { class: 'note', text: 'You took a move back, so the rating stayed put.' }) : G.l.hints && G.res === 1 ? el('p', { class: 'note', text: 'You used a hint, so the rating stayed put. Win one without it and it goes up.' }) : null, G.pays.map((p) => el('p', { text: p })), G.plan ? el('p', { class: 'note', text: G.plan }) : null, btn('Watch the tape', () => show('tape'), 'red'), el('p', { class: 'note', text: 'The coach finds the one or two moves that mattered most.' }), btn('Chess gym', () => show('home'), 'ghost')), still(G.g.fen(), G.l.side === 1)];
   }
 
   /* ---------- the coach ---------- */
@@ -210,8 +222,8 @@ const ChessGym = (() => {
     const t = r.tape;
     return [back, head("Coach's notes", (r.res === 1 ? 'Win' : r.res ? 'Draw' : 'Loss') + ' against ' + r.name),
       t.nice ? el('div', { class: 'panel nice' }, el('b', { text: 'Best punch' }), el('p', { text: t.nice.text })) : null,
-      t.key.length ? t.key.map((k) => el('div', { class: 'panel stack' }, el('p', { class: 'big', text: 'Move ' + k.no }), still(k.fen, r.side === 1, k.played, k.best), el('p', { class: 'legend' }, el('i', { class: 'bad' }), ' You: ' + k.pt), el('p', { class: 'legend' }, el('i', { class: 'good' }), ' Better: ' + k.bt), el('p', { text: k.text }), btn('Try it from here', () => { G = { rec: r, k, tries: 0 }; show('drill'); }, 'ghost'))) : el('div', { class: 'panel' }, el('p', { class: 'big', text: r.moves.split(' ').length < 12 ? 'Too short to study.' : 'Clean fight.' }), el('p', { class: 'note', text: 'No move cost you much.' })),
-      r.read ? el('p', { class: 'note', text: 'You already went over this one.' }) : btn('Got it', () => { r.read = true; if (api.count('tape') < PER && r.moves.split(' ').length > 5) { api.award({ kind: 'chess', sub: 'tape', name: 'Studied the tape against ' + r.name, stat: 'mind', xp: 5, purse: 0 }); toast('+5 XP for studying'); } save(); show('home'); }, 'red')];
+      t.key.length ? t.key.map((k) => el('div', { class: 'panel stack' }, el('p', { class: 'big', text: 'Move ' + k.no }), still(k.fen, r.side === 1, k.played, k.best), el('p', { class: 'legend' }, el('i', { class: 'bad' }), ' You: ' + k.pt), el('p', { class: 'legend' }, el('i', { class: 'good' }), ' Better: ' + k.bt), el('p', { text: k.text }), btn('Try it from here', () => { G = { rec: r, k, tries: 0 }; show('drill'); }, 'ghost'), /That is a fork/.test(k.text) ? btn('Practice forks', () => learn().begin(learn().by('fork')), 'ghost') : /for free|worth more|worth less/.test(k.text) ? btn('Practice counting trades', () => learn().begin(learn().by('count')), 'ghost') : null)) : el('div', { class: 'panel' }, el('p', { class: 'big', text: r.moves.split(' ').length < 12 ? 'Too short to study.' : 'Clean fight.' }), el('p', { class: 'note', text: 'No move cost you much.' })),
+      r.read ? el('p', { class: 'note', text: 'You already went over this one.' }) : t.key.length && !r.tried ? [el('p', { class: 'note', text: 'Try one of these from the board and it pays 5 XP.' }), btn('Not now', () => show('home'), 'ghost')] : btn('Got it', () => { r.read = true; if (api.count('tape') < PER && r.moves.split(' ').length > 5) { api.award({ kind: 'chess', sub: 'tape', name: 'Studied the tape against ' + r.name, stat: 'mind', xp: 5, purse: 0 }); toast('+5 XP for studying'); } save(); show('home'); }, 'red')];
   }
 
   // Find the better move, then play on.
@@ -230,7 +242,7 @@ const ChessGym = (() => {
   function drill() {
     const { rec, k } = G, after = el('div', { class: 'row-btns' }), side = rec.side;
     return [el('div', { class: 'bar' }, el('button', { type: 'button', class: 'link', text: "Coach's notes", onclick: () => { G = { rec }; show('tape'); } })), head('Try it again', 'Move ' + k.no),
-      lesson(k.fen, k.best, side, (ok, n, u, g) => { after.replaceChildren(btn('Keep playing from here', () => { const l = { id: '', name: rec.name, r: rec.r, style: (partner(rec.id) || {}).style || '', start: k.fen, moves: [u], side, hints: 0, backs: 0, drill: true, from: rec }; const h = new C.Game(k.fen); h.play(u); G = { l, g: h }; show('play'); }, 'red'), btn('Back to the notes', () => { G = { rec }; show('tape'); }, 'ghost')); }, after)];
+      lesson(k.fen, k.best, side, (ok, n, u, g) => { rec.tried = true; const own = S.log.find((x) => x.at === rec.at); if (own) own.tried = true; save(); after.replaceChildren(btn('Keep playing from here', () => { const l = { id: '', name: rec.name, r: rec.r, style: (partner(rec.id) || {}).style || '', start: k.fen, moves: [u], side, hints: 0, backs: 0, drill: true, from: rec }; const h = new C.Game(k.fen); h.play(u); G = { l, g: h }; show('play'); }, 'red'), btn('Back to the notes', () => { G = { rec }; show('tape'); }, 'ghost')); }, after)];
   }
 
   /* ---------- puzzle of the day ---------- */
@@ -265,7 +277,7 @@ const ChessGym = (() => {
       el('div', { class: 'row-btns' }, over_ ? btn('Rematch', () => { duelNew(); draw(); }, 'red') : btn('Give up', () => UI.ask('Throw in the towel?', 'This one goes to ' + them() + '.', 'Give up', () => { api.setDuel({ why: 'giving up', win: me ? 'w' : 'b', at: Date.now() }); draw(); }), 'ghost'))];
   }
   function duelPay() { // on the fighter's phone, once
-    const x = D_(); if (!x.why || x.paid || !x.id || !S.rating) return; api.setDuel({ paid: true }); const res = x.win === 'draw' ? 0.5 : (x.win === 'b' ? 1 : 0) === x.side ? 1 : 0, M = (x.moves || '').split(' ').filter(Boolean), d = S.duo || (S.duo = { me: 0, dad: 0, draw: 0, n: 0 }), full = M.length >= 20 || /mate/i.test(x.why); d.n++; d[res === 1 ? 'me' : res ? 'draw' : 'dad']++;
+    const x = D_(); if (!x.why || x.paid || !x.id || !S.rating) return; api.setDuel({ paid: true }); const res = x.win === 'draw' ? 0.5 : (x.win === 'b' ? 1 : 0) === x.side ? 1 : 0, M = (x.moves || '').split(' ').filter(Boolean), d = S.duo || (S.duo = { me: 0, dad: 0, draw: 0, n: 0 }), full = whole({ moves: M }, { why: x.why }, 1); d.n++; d[res === 1 ? 'me' : res ? 'draw' : 'dad']++;
     if (full) { if (!api.count('chessday')) api.award({ kind: 'task', taskId: 't-chess', sub: 'chessday', name: res === 1 ? 'Chess: beat Dad' : res ? 'Chess: draw with Dad' : 'Chess: went the distance with Dad', stat: 'mind' }); if (!api.count('duo')) api.award({ kind: 'bonus', sub: 'duo', name: 'Played Dad', stat: 'mind', xp: 10, purse: 0 }); api.dadPlayed(); toast(res === 1 ? 'You beat Dad' : 'Good game with Dad'); }
     S.log.push({ at: Date.now(), id: 'dad', name: 'Dad', r: S.rating, res, why: x.why, d: 0, side: x.side, start: C.START, moves: M.join(' ') }); if (S.log.length > 60) S.log.shift(); save(); if (view === 'home') draw();
   }
@@ -289,6 +301,6 @@ const ChessGym = (() => {
     row.replaceChildren(btn('Safe', answer(true)), btn('Not safe', answer(false))); setTimeout(() => b.show(g, { hint: [sq] }), 0); return [top, head('Is it safe?', 'Look at every piece they have'), b.box, q, row, out];
   }
 
-  const LONG = new Set(['play', 'puzzle', 'drill', 'safe', 'tape']);
-  return { POWERS, duelPay, get duelTurn() { return !!api && duelMine(); }, openDuel() { view = 'duel'; }, duelMoved() { if (view === 'duel' || (api.dad() && root)) draw(); else if (view === 'home') draw(); }, get deep() { return LONG.has(view); }, reload() { const v = api.load(); if (!v) return; const live = G && G.l && S.live === G.l; S = Object.assign(fresh(), v); if (live && view === 'play') { S.live = G.l; return; } if (!LONG.has(view)) draw(); }, mount(r, a) { root = r; api = a; S = Object.assign(fresh(), a.load() || {}); view = 'home'; draw(); }, refresh: draw, get state() { return S; }, PARTNERS };
+  const LONG = new Set(['play', 'puzzle', 'drill', 'safe', 'tape', 'run']);
+  return { get learn() { return learn(); }, dadLesson: (c) => learn().dad(c), POWERS, duelPay, get duelTurn() { return !!api && duelMine(); }, openDuel() { view = 'duel'; }, duelMoved() { if (view === 'duel' || (api.dad() && root)) draw(); else if (view === 'home') draw(); }, get deep() { return LONG.has(view); }, reload() { const v = api.load(); if (!v) return; const live = G && G.l && S.live === G.l; S = Object.assign(fresh(), v); if (live && view === 'play') { S.live = G.l; return; } if (!LONG.has(view)) draw(); }, mount(r, a) { root = r; api = a; S = Object.assign(fresh(), a.load() || {}); view = 'home'; draw(); }, refresh: draw, get state() { return S; }, PARTNERS };
 })();

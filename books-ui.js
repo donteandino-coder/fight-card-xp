@@ -109,7 +109,7 @@ const BookRoom = (() => {
       if (t.length < (q.k === 'word' ? 12 : 20)) { err.textContent = 'Say a little more. One full sentence.'; return; }
       const id = rid('n'), mins = Math.min(180, Math.round((Date.now() - l.at) / 60000)), c = ch ? Math.max(p.ch, +ch.in.value) : p.ch, set = { page: v, ch: c, rounds: p.rounds + 1, log: { [id]: { at: Date.now(), from: p.page || 0, to: v, ch: c, mins, k: q.k, q: q.q, a: t } } };
       if (q.k === 'ask') set.qs = { [id]: { at: Date.now(), q: t } };
-      const nth = api.count('read'), entry = { kind: 'task', taskId: 't-read', sub: 'read', book: b.id, name: (nth === 1 ? 'Round 2: read ' : 'Read ') + mins + ' minutes of ' + b.title, note: 'Page ' + (p.page || '?') + ' to ' + v + '. ' + q.q + ' "' + t + '"', stat: 'mind', status: 'pending', second: nth === 1, xp: pay(nth).xp, purse: pay(nth).purse };
+      const nth = api.count('read'), entry = { kind: 'task', taskId: 't-read', sub: 'read', book: b.id, name: (nth === 1 ? 'Round 2: read ' : 'Read ') + mins + ' minutes of ' + b.title, note: 'Page ' + (p.page || '?') + ' to ' + v + '. ' + q.q + ' "' + t + '"' + (p.page && mins && (v - p.page) / Math.min(mins, 40) > 2 ? ' That is ' + (v - p.page) + ' pages in ' + mins + ' minutes, which is fast. Ask him about the middle.' : ''), stat: 'mind', status: 'pending', second: nth === 1, xp: pay(nth).xp, purse: pay(nth).purse };
       const keys = pickQuick(b, p.ch, c, nth === 1 ? 5 : 3); RING.stop();
       if (keys.length) { setLive({ id: b.id, at: l.at, form: { set, entry }, keys }); view = 'round'; draw(); scrollTo(0, 0); return; }
       api.award(entry); setLive(null); api.saveBook(b.id, set); toast('Sent to Dad'); show('home');

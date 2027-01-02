@@ -32,5 +32,5 @@ const VOZ = (() => {
     for (const w of W) { let r = false, why = ''; try { r = await (w === 'a' ? engineWay : playerWay)(k, slow, me); } catch (e) { why = (e && (e.name || e.message)) || 'x'; } if (me !== id || r === null) return null; last = { way: w, ok: r, why, st: ctx ? ctx.state : '-' }; if (r) return true; }
     return false;
   }
-  return { key, has, load, play, stop, engine, way, setWay, get last() { return last; } };
+  return { credit: typeof VOZ_CREDIT === 'undefined' ? '' : VOZ_CREDIT, key, has, load, play, stop, engine, way, setWay, get last() { return last; } };
 })();

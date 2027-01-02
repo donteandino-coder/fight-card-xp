@@ -1,0 +1,39 @@
+name: Record the Puerto Rican voice
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/workflows/voces.yml", "voces/**"]
+permissions:
+  contents: write
+concurrency: { group: voces, cancel-in-progress: true }
+jobs:
+  record:
+    strategy:
+      fail-fast: false
+      matrix: { part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] }
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -yqq ffmpeg sox libsndfile1
+          pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          pip install -q qwen-tts && pip install -q faster-whisper soundfile
+      - run: python voces/full.py ${{ matrix.part }} 16
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "voces-${{ matrix.part }}", path: /tmp/out, retention-days: 3 }
+  join:
+    needs: record
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: /tmp/out, merge-multiple: true }
+      - run: |
+          cd /tmp/out && git init -q -b voice-pr && git add -A
+          git -c user.name=build -c user.email=build@users.noreply.github.com commit -qm "Puerto Rican voice"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" voice-pr
